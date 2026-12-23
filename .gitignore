@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+**/secrets.json
+
+# Local databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Tests (run locally)
+test/
+*.test.js
+*.spec.js
+*.bench.js
+coverage/
+.nyc_output/
+
+# Scratch files and generated output
+tmp/
+*.log
+npm-debug.log*
+add-theme.js
+add-theme-extras.js
+*.pptx
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+.cursor/
+
+# Build / cache
+dist/
+build/
+.cache/

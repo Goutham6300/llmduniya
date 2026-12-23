@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Desk | LLMDuniya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #6366f1; --primary-hover: #818cf8; --accent: #a78bfa;
+            --text-primary: #f5f5f5; --text-secondary: #a1a1aa; --text-muted: #71717a;
+            --border: #27272a; --bg-base: #0a0a0a; --bg-surface: #111111; --bg-elevated: #18181b;
+            --font-google: 'Google Sans', 'Roboto', system-ui, sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+            --font-num: 'Inter', system-ui, sans-serif;
+            --sidebar-width: 240px;
+        }
+        body { font-family: var(--font-google); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; display: flex; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+        
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 40; opacity: 0; transition: opacity 0.3s ease; }
+        .overlay.active { display: block; opacity: 1; }
+
+        .sidebar { width: var(--sidebar-width); background: var(--bg-surface); border-right: 1px solid var(--border); height: 100vh; position: fixed; display: flex; flex-direction: column; z-index: 50; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .sidebar-header { padding: 1.25rem 1rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .logo-link { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: white; font-weight: 700; font-size: 1.1rem; }
+        .logo-link span { color: var(--primary); }
+        
+        .sidebar-nav { padding: 1rem; display: flex; flex-direction: column; gap: 0.25rem; flex: 1; overflow-y: auto; }
+        .sidebar-nav button { display: flex; align-items: center; gap: 0.7rem; width: 100%; text-align: left; padding: 0.75rem 0.9rem; border-radius: 8px; border: none; background: transparent; color: var(--text-secondary); font: inherit; font-size: 0.9rem; font-weight: 500; cursor: pointer; transition: 0.2s; }
+        .sidebar-nav button:hover { background: var(--bg-elevated); color: var(--text-primary); }
+        .sidebar-nav button.active { background: rgba(99, 102, 241, 0.15); color: var(--primary-hover); font-weight: 600; }
+
+        .main { margin-left: var(--sidebar-width); flex: 1; padding: 2rem 2.4rem 3rem; min-width: 0; width: 100%; }
+        
+        .top-bar { display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+        .menu-btn { display: none; background: transparent; border: 1px solid var(--border); color: var(--text-primary); width: 44px; height: 44px; border-radius: 10px; cursor: pointer; align-items: center; justify-content: center; flex-shrink: 0; transition: 0.2s; }
+        .menu-btn:hover { background: var(--bg-elevated); border-color: var(--text-muted); }
+        .menu-btn svg { width: 24px; height: 24px; stroke-width: 2.5; }
+        .menu-btn .icon-close { display: none; }
+        .menu-btn.open .icon-menu { display: none; }
+        .menu-btn.open .icon-close { display: block; }
+
+        h1 { font-size: 1.8rem; letter-spacing: -0.03em; line-height: 1.2; }
+        .sub { color: var(--text-secondary); margin-top: 0.35rem; margin-bottom: 1rem; font-size: 0.95rem; }
+        
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.8rem; margin: 1.4rem 0; }
+        .stat { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 0.95rem 1rem; }
+        .stat label { display: block; color: var(--text-muted); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+        .stat b { display: block; margin-top: 0.3rem; font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; font-size: 1.7rem; color: #f5f5f5; font-weight: 500; letter-spacing: -0.045em; }
+
+        .panel { display: none; }
+        .panel.active { display: block; }
+        .empty { padding: 1.5rem; text-align: center; color: var(--text-secondary); font-size: 0.9rem; }
+        .agent-msg-bot h1,.agent-msg-bot h2,.agent-msg-bot h3,.agent-msg-bot h4 { margin: 0.6rem 0 0.35rem; font-size: 0.95rem; line-height: 1.3; }
+        .agent-msg-bot h1 { font-size: 1.05rem; } .agent-msg-bot h2 { font-size: 1rem; } .agent-msg-bot h3 { font-size: 0.94rem; }
+        .agent-msg-bot p { margin: 0.4rem 0; }
+        .agent-msg-bot ul,.agent-msg-bot ol { margin: 0.35rem 0; padding-left: 1.25rem; }
+        .agent-msg-bot li { margin: 0.15rem 0; }
+        .agent-msg-bot code { background: rgba(0,0,0,0.25); padding: 0.1rem 0.3rem; border-radius: 4px; font-family: 'Roboto Mono', monospace; font-size: 0.82em; }
+        .agent-msg-bot pre { background: rgba(0,0,0,0.3); padding: 0.6rem 0.75rem; border-radius: 8px; overflow-x: auto; margin: 0.5rem 0; }
+        .agent-msg-bot pre code { background: none; padding: 0; }
+        .agent-msg-bot table { border-collapse: collapse; margin: 0.5rem 0; font-size: 0.82rem; width: 100%; }
+        .agent-msg-bot th,.agent-msg-bot td { border: 1px solid var(--border); padding: 0.3rem 0.5rem; text-align: left; }
+        .agent-msg-bot th { background: rgba(99,102,241,0.12); }
+        .agent-msg-bot a { color: var(--primary-hover); }
+        .agent-msg-bot strong { font-weight: 700; }
+        .agent-msg-bot blockquote { border-left: 3px solid var(--border); margin: 0.4rem 0; padding-left: 0.7rem; color: var(--text-secondary); }
+        .toolbar { display: flex; gap: 0.6rem; margin-bottom: 0.9rem; flex-wrap: wrap; }
+        input, select { background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-primary); border-radius: 8px; padding: 0.65rem 0.8rem; font: inherit; font-size: 0.88rem; outline: none; }
+        input:focus, select:focus { border-color: var(--primary); }
+        button.action { background: var(--primary); color: white; border: none; border-radius: 8px; padding: 0.65rem 0.95rem; font: inherit; font-weight: 600; cursor: pointer; }
+        button.action:hover { background: var(--primary-hover); }
+        button.ghost, a.ghost { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.65rem; font: inherit; font-size: 0.78rem; cursor: pointer; text-decoration: none; display: inline-block; margin-top: 0.4rem; }
+        button.ghost:hover { color: #fca5a5; border-color: rgba(252, 165, 165, 0.4); }
+        button.ghost.danger:hover { color: #ef4444; border-color: rgba(239, 68, 68, 0.4); }
+        button.ghost.on { color: #86efac; border-color: rgba(134, 239, 172, 0.35); }
+        .status-pill { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 6px; font-size: 0.75rem; font-weight: 500; margin-top: 0.3rem; }
+        .status-pill.ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(134, 239, 172, 0.3); }
+        .status-pill.err { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(252, 165, 165, 0.3); }
+        .status-pill.loading { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(165, 180, 252, 0.3); }
+        .test-feedback-box { padding: 0.75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.84rem; display: flex; align-items: center; gap: 0.5rem; }
+        .test-feedback-box.ok { background: rgba(34, 197, 94, 0.12); color: #86efac; border: 1px solid rgba(134, 239, 172, 0.3); }
+        .test-feedback-box.err { background: rgba(239, 68, 68, 0.12); color: #fca5a5; border: 1px solid rgba(252, 165, 165, 0.3); }
+        .test-feedback-box.loading { background: rgba(99, 102, 241, 0.12); color: #a5b4fc; border: 1px solid rgba(165, 180, 252, 0.3); }
+        .form-actions-row { display: flex; gap: 0.5rem; align-items: center; }
+        
+        .table-wrap { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; min-width: 720px; }
+        th { text-align: left; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding: 0.85rem 1rem; background: var(--bg-elevated); }
+        td { padding: 0.85rem 1rem; border-top: 1px solid var(--border); font-size: 0.88rem; vertical-align: top; }
+        .mono { font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; font-weight: 500; font-size: 0.86rem; letter-spacing: -0.03em; }
+        .muted { color: var(--text-muted); }
+        .pill { display: inline-block; background: rgba(99, 102, 241, 0.12); color: var(--primary-hover); border-radius: 6px; padding: 0.12rem 0.4rem; font-family: var(--font-mono); font-size: 0.75rem; }
+        .pager { display: flex; justify-content: space-between; align-items: center; margin-top: 0.8rem; color: var(--text-secondary); font-size: 0.85rem; }
+        .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-bottom: 1rem; }
+        .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 1rem; }
+        .card h3 { font-size: 0.95rem; margin-bottom: 0.7rem; }
+        .key-line { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--border); font-size: 0.82rem; }
+        .form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 1rem; }
+        .form-grid .wide { grid-column: span 2; }
+        .error { color: #fca5a5; min-height: 1.2rem; font-size: 0.82rem; margin-bottom: 0.5rem; }
+        .preview { white-space: pre-wrap; color: var(--text-secondary); max-width: 420px; }
+
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 60; }
+        .modal.open { display: flex; }
+        .modal article { width: min(720px, 100%); max-height: 80vh; overflow: auto; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.2rem; }
+        .modal pre { white-space: pre-wrap; font-family: var(--font-google); line-height: 1.5; margin-top: 0.8rem; }
+        .speech-item { padding: 0.85rem 0; border-top: 1px solid var(--border); }
+        .speech-item audio, .audio-player { display: block; width: min(280px, 100%); margin-top: 0.35rem; }
+
+        /* ---------- SIEM ---------- */
+        .siem-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin-bottom: 1.2rem; }
+        .siem-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem; }
+        .siem-card label { display: block; color: var(--text-muted); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+        .siem-card b { display: block; margin-top: 0.35rem; font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 1.6rem; font-weight: 500; letter-spacing: -0.04em; color: #f5f5f5; }
+        .siem-card small { display: block; margin-top: 0.3rem; color: var(--text-muted); font-size: 0.72rem; }
+        .siem-card.bad b { color: #f87171; } .siem-card.good b { color: #86efac; } .siem-card.warn b { color: #fbbf24; } .siem-card.info b { color: #818cf8; }
+        .siem-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-bottom: 1.2rem; }
+        .siem-section { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.2rem; margin-bottom: 1.2rem; }
+        .siem-section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; gap: 1rem; flex-wrap: wrap; }
+        .siem-section-title { font-size: 0.98rem; font-weight: 600; }
+        .siem-section-meta { font-size: 0.78rem; color: var(--text-muted); }
+        .siem-empty { text-align: center; padding: 2rem 1rem; color: var(--text-muted); font-size: 0.85rem; }
+        .siem-timeline { display: flex; align-items: flex-end; gap: 2px; height: 84px; padding-top: 0.4rem; }
+        .siem-timeline-bar { flex: 1; background: linear-gradient(180deg, #818cf8, #6366f1); border-radius: 3px 3px 0 0; min-height: 2px; opacity: 0.8; transition: opacity 0.15s; }
+        .siem-timeline-bar:hover { opacity: 1; }
+        .siem-bar-row { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.55rem; font-size: 0.82rem; }
+        .siem-bar-label { width: 150px; color: var(--text-secondary); font-family: var(--font-mono); font-size: 0.76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .siem-bar-track { flex: 1; height: 8px; background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
+        .siem-bar-fill { height: 100%; background: #818cf8; border-radius: 4px; }
+        .siem-bar-count { width: 36px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; font-size: 0.78rem; }
+        .sev-pill { display: inline-block; padding: 0.13rem 0.5rem; border-radius: 999px; font-size: 0.66rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+        .sev-pill.high { background: rgba(239,68,68,0.15); color: #f87171; }
+        .sev-pill.medium { background: rgba(245,158,11,0.15); color: #fbbf24; }
+        .sev-pill.low { background: rgba(59,130,246,0.15); color: #60a5fa; }
+        .siem-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; display: inline-block; margin-right: 0.45rem; animation: siemPulse 2s infinite; }
+        @keyframes siemPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .siem-toolbar-inline { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .siem-detail { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+        .siem-truncate { max-width: 130px; display: inline-block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+        .siem-section .table-wrap { min-width: 0; }
+        .siem-section table { min-width: 640px; }
+        .metric-val.good { color: #86efac; font-weight: 600; }
+        .metric-val.warn { color: #fbbf24; font-weight: 600; }
+        .metric-val.bad { color: #f87171; font-weight: 600; }
+        @media (max-width: 1000px) { .siem-grid2 { grid-template-columns: 1fr; } }
+
+        @media (max-width: 1000px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; padding: 1.2rem; }
+            .menu-btn { display: flex; }
+            .stats, .cards, .form-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            .stats, .cards, .form-grid { grid-template-columns: 1fr; }
+            .form-grid .wide { grid-column: auto; }
+            .main { padding: 1rem; }
+            h1 { font-size: 1.5rem; }
+            .sub { font-size: 0.85rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a class="logo-link" href="/playground">LLM<span>Duniya</span></a>
+        </div>
+        <nav class="sidebar-nav">
+            <button class="active" data-tab="users">Users</button>
+            <button data-tab="messages">Messages</button>
+            <button data-tab="audio">Audio</button>
+            <button data-tab="keys">API keys</button>
+            <button data-tab="models">Models</button>
+            <button data-tab="siem">SIEM</button>
+            <button data-tab="metrics">Metrics</button>
+            <button data-tab="agent">Agent Actions</button>
+        </nav>
+    </aside>
+
+    <main class="main">
+        <div class="top-bar">
+            <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">
+                <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+                <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+            <div>
+                <h1>Admin</h1>
+                <p class="sub">Users, messages, audio, keys, models, and security.</p>
+            </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <section class="panel active" id="panel-users">
+            <div class="toolbar">
+                <input id="userQuery" placeholder="Search name or email" />
+                <button class="action" id="userSearch">Search</button>
+            </div>
+            <div class="error" id="userError"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>User</th><th>Plan</th><th>Wallet</th><th>Credits</th><th>Spoken</th><th>Joined</th></tr></thead>
+                    <tbody id="userRows"></tbody>
+                </table>
+            </div>
+            <div class="pager"><span id="userPage"></span><span><button class="ghost" id="userPrev">Prev</button> <button class="ghost" id="userNext">Next</button></span></div>
+        </section>
+
+        <section class="panel" id="panel-messages">
+            <div class="toolbar">
+                <input id="messageQuery" placeholder="Search email, model, or text" />
+                <button class="action" id="messageSearch">Search</button>
+            </div>
+            <div class="error" id="messageError"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>When</th><th>User</th><th>Chat</th><th>Model</th><th>Message</th><th>Cost</th></tr></thead>
+                    <tbody id="messageRows"></tbody>
+                </table>
+            </div>
+            <div class="pager"><span id="messagePage"></span><span><button class="ghost" id="messagePrev">Prev</button> <button class="ghost" id="messageNext">Next</button></span></div>
+        </section>
+
+        <section class="panel" id="panel-audio">
+            <div class="toolbar">
+                <input id="audioQuery" placeholder="Search user or message" />
+                <button class="action" id="audioSearch">Search</button>
+            </div>
+            <div class="error" id="audioError"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Time</th><th>User</th><th>Message</th><th>Audio</th></tr></thead>
+                    <tbody id="audioRows"></tbody>
+                </table>
+            </div>
+            <div class="pager"><span id="audioPage"></span><span><button class="ghost" id="audioPrev">Prev</button> <button class="ghost" id="audioNext">Next</button></span></div>
+        </section>
+
+        <section class="panel" id="panel-keys">
+            <div class="error" id="keyError"></div>
+            <div class="cards" id="providerCards"></div>
+            <form class="form-grid" id="providerForm">
+                <select name="provider"><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="deepseek">DeepSeek</option><option value="grok">Grok (xAI)</option><option value="gemini">Gemini</option><option value="local">Local</option><option value="openrouter">OpenRouter</option><option value="custom">Custom</option></select>
+                <input name="label" placeholder="Label, e.g. backup 2" required />
+                <input class="wide" name="secret" type="password" placeholder="Provider API key" autocomplete="off" required />
+                <button class="action" type="submit">Add provider key</button>
+            </form>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Customer key</th><th>Owner</th><th>Created</th><th>Last used</th><th></th></tr></thead>
+                    <tbody id="customerKeys"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="panel-models">
+            <div class="error" id="modelError"></div>
+            <form class="form-grid" id="modelForm">
+                <input name="slug" placeholder="Slug (e.g. local-llama3, gpt-5)" required />
+                <input name="label" placeholder="Display name (e.g. Llama 3.2 3B)" required />
+                <select name="provider">
+                    <option value="local">Local (Ollama / LocalAI)</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="grok">Grok (xAI)</option>
+                    <option value="gemini">Gemini</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="custom">Custom (OpenAI-compatible)</option>
+                </select>
+                <input name="upstream_model" placeholder="Upstream model (e.g. qwen2.5-coder:7b)" required />
+                <input name="input_usd" type="number" min="0" step="0.01" placeholder="Input USD / 1M (0 for free)" value="0" required />
+                <input name="output_usd" type="number" min="0" step="0.01" placeholder="Output USD / 1M (0 for free)" value="0" required />
+                <input name="context_limit" type="number" min="1000" step="1000" placeholder="Context tokens" value="128000" />
+                <input name="base_url" placeholder="Custom Base URL (optional, e.g. http://127.0.0.1:11434/v1)" />
+                <div class="form-actions-row wide">
+                    <button class="ghost" type="button" id="btnTestNewModel" style="margin-top:0">Test connection</button>
+                    <button class="action" type="submit">Add model</button>
+                </div>
+            </form>
+            <div id="modelTestFeedback" class="test-feedback-box" style="display:none;"></div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Model</th><th>Upstream</th><th>USD / 1M</th><th>INR / 1M</th><th>Context</th><th>Actions & Status</th></tr></thead>
+                    <tbody id="modelRows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="panel-siem">
+            <div class="error" id="siemError"></div>
+
+            <div class="siem-section-header">
+                <div>
+                    <div class="siem-section-title">Security monitoring</div>
+                    <div class="siem-section-meta"><span class="siem-live-dot"></span><span id="siemStatus">Connecting…</span></div>
+                </div>
+                <div class="siem-toolbar-inline">
+                    <button class="ghost" id="siemRefresh" style="margin-top:0">Refresh</button>
+                    <button class="ghost" id="siemAuto" style="margin-top:0">Auto: ON</button>
+                </div>
+            </div>
+
+            <div class="siem-summary" id="siemSummary"></div>
+
+            <div class="siem-grid2">
+                <div class="siem-section">
+                    <div class="siem-section-header"><div class="siem-section-title">Events — last 24h</div><div class="siem-section-meta" id="siemTimelineMeta"></div></div>
+                    <div class="siem-timeline" id="siemTimeline"></div>
+                </div>
+                <div class="siem-section">
+                    <div class="siem-section-header"><div class="siem-section-title">By severity (24h)</div></div>
+                    <div id="siemBySeverity"></div>
+                </div>
+            </div>
+
+            <div class="siem-grid2">
+                <div class="siem-section">
+                    <div class="siem-section-header"><div class="siem-section-title">Attack types (24h)</div></div>
+                    <div id="siemByType"></div>
+                </div>
+                <div class="siem-section">
+                    <div class="siem-section-header"><div class="siem-section-title">Top offending IPs (24h)</div></div>
+                    <div id="siemTopIps"></div>
+                </div>
+            </div>
+
+            <div class="siem-section">
+                <div class="siem-section-header">
+                    <div class="siem-section-title">Active IP blocks</div>
+                    <div class="siem-toolbar-inline">
+                        <input id="siemBlockIp" placeholder="IP address" style="width:150px" />
+                        <input id="siemBlockReason" placeholder="reason (optional)" style="width:180px" />
+                        <label style="font-size:0.78rem;color:var(--text-secondary);display:flex;align-items:center;gap:0.35rem;">
+                            <input type="checkbox" id="siemBlockPermanent" style="width:auto" /> permanent
+                        </label>
+                        <button class="ghost" id="siemBlockBtn" style="margin-top:0">Block IP</button>
+                    </div>
+                </div>
+                <div id="siemActiveBlocks"></div>
+            </div>
+
+            <div class="siem-section">
+                <div class="siem-section-header">
+                    <div class="siem-section-title">Security event log</div>
+                    <div class="siem-toolbar-inline">
+                        <select id="siemSevFilter">
+                            <option value="">All severities</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="siemEvents"></div>
+            </div>
+        </section>
+
+        <section class="panel" id="panel-metrics">
+            <div class="error" id="metricsError"></div>
+
+            <div class="siem-section-header">
+                <div>
+                    <div class="siem-section-title">Performance & latency metrics</div>
+                    <div class="siem-section-meta"><span class="siem-live-dot"></span><span id="metricsStatus">Connecting…</span></div>
+                </div>
+                <div class="siem-toolbar-inline">
+                    <button class="ghost" id="metricsRefresh" style="margin-top:0">Refresh</button>
+                    <button class="ghost" id="metricsAuto" style="margin-top:0">Auto: ON</button>
+                    <button class="ghost danger" id="metricsReset" style="margin-top:0">Reset</button>
+                    <a class="ghost" id="metricsPopout" href="#" target="_blank" style="margin-top:0">Full Page ↗</a>
+                </div>
+            </div>
+
+            <div class="siem-summary" id="metricsSummary"></div>
+
+            <div id="metricsSections"></div>
+        </section>
+
+        <section class="panel" id="panel-agent">
+            <div class="error" id="agentError"></div>
+
+            <div class="siem-section-header">
+                <div>
+                    <div class="siem-section-title">Database Monitoring Agent</div>
+                    <div class="siem-section-meta">Read-only · ask it about users, usage, security events and DB health</div>
+                </div>
+                <div class="siem-toolbar-inline">
+                    <span id="agentCost" class="siem-section-meta">session cost: ₹0.0000</span>
+                    <button class="ghost" id="agentClear" style="margin-top:0">New chat</button>
+                </div>
+            </div>
+
+            <div id="agentChat" style="max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:0.7rem;margin:0.6rem 0;padding:0.25rem"></div>
+
+            <div class="siem-toolbar-inline" style="gap:0.5rem">
+                <input id="agentInput" placeholder="Ask the agent… e.g. 'Any attacks in the last hour?'" style="flex:1" />
+                <button class="ghost" id="agentSend" style="margin-top:0">Send</button>
+            </div>
+            <div class="siem-toolbar-inline" style="gap:0.5rem;margin-top:0.4rem">
+                <span class="siem-section-meta" id="agentLastRun"></span>
+            </div>
+
+            <div class="siem-section-header" style="margin-top:1.2rem">
+                <div>
+                    <div class="siem-section-title">Proposed actions</div>
+                    <div class="siem-section-meta">The agent can only propose; a human approves</div>
+                </div>
+                <div class="siem-toolbar-inline">
+                    <select id="agentStatusFilter">
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="done">Done</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                    <button class="ghost" id="agentRefresh" style="margin-top:0">Refresh</button>
+                </div>
+            </div>
+
+            <div id="agentActionsList"></div>
+        </section>
+    </main>
+
+    <div class="modal" id="messageModal">
+        <article>
+            <div style="display:flex;justify-content:space-between;gap:1rem;align-items:center;">
+                <strong id="modalTitle">Message</strong>
+                <button class="ghost" id="modalClose">Close</button>
+            </div>
+            <pre id="modalBody"></pre>
+        </article>
+    </div>
+
+    <script>
+        const state = { users: 1, messages: 1, audio: 1, userTotal: 0, messageTotal: 0, audioTotal: 0 };
+
+        // SIEM tab state (declared early so switchTab() at boot can safely read it)
+        let siemReady = false;
+        let siemAuto = true;
+        let siemTimer = null;
+
+        // Metrics tab state
+        let metricsReady = false;
+        let metricsAuto = true;
+        let metricsTimer = null;
+
+        // Agent actions tab state
+        let agentReady = false;
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+        function money(value) {
+            return '₹' + Number(value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        function when(value) {
+            if (!value) return '—';
+            return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(value));
+        }
+        
+        // gate correctly resolves to the random admin path so API calls go to /admin-path/api/...
+        const gate = location.pathname.replace(/\/$/, '');
+        
+        async function api(url, options = {}) {
+            const res = await fetch(gate + url, {
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', ...(options.headers || {}) },
+                ...options
+            });
+            if (res.status === 401) { window.location.href = '/login'; throw new Error('Unauthorized'); }
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Request failed');
+            return data;
+        }
+
+        // --- Mobile Toggle ---
+        const menuBtn = document.getElementById('menuBtn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+
+        function toggleSidebar() {
+            const isOpen = sidebar.classList.contains('open');
+            sidebar.classList.toggle('open', !isOpen);
+            overlay.classList.toggle('active', !isOpen);
+            menuBtn.classList.toggle('open', !isOpen);
+        }
+
+        menuBtn.addEventListener('click', toggleSidebar);
+        overlay.addEventListener('click', toggleSidebar);
+
+        // --- Tab Switching ---
+        function switchTab(tabId) {
+            if (!document.getElementById('panel-' + tabId)) tabId = 'users';
+            document.querySelectorAll('.sidebar-nav button').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+            document.querySelectorAll('.panel').forEach(panel => panel.classList.remove('active'));
+            document.getElementById('panel-' + tabId).classList.add('active');
+            // SIEM polls every 5s, but only while its tab is visible.
+            if (siemReady) {
+                if (tabId === 'siem') { refreshSiem(); startSiemPolling(); }
+                else stopSiemPolling();
+            }
+            if (metricsReady) {
+                if (tabId === 'metrics') { refreshMetrics(); startMetricsPolling(); }
+                else stopMetricsPolling();
+            }
+            if (agentReady && tabId === 'agent') { renderAgentChat(agentBusy); loadAgentActions(); }
+            if (window.innerWidth <= 1000 && sidebar.classList.contains('open')) toggleSidebar();
+        }
+
+        function navigateToTab(tabId) {
+            if (!document.getElementById('panel-' + tabId)) tabId = 'users';
+            if (location.hash !== '#' + tabId) location.hash = tabId;
+            else switchTab(tabId);
+        }
+
+        document.querySelectorAll('.sidebar-nav button').forEach(button => {
+            button.addEventListener('click', () => navigateToTab(button.dataset.tab));
+        });
+
+        window.addEventListener('hashchange', () => {
+            const tabId = location.hash.replace('#', '') || 'users';
+            switchTab(tabId);
+        });
+
+        switchTab(location.hash.replace('#', '') || 'users');
+
+        // --- Data Loaders ---
+        async function loadOverview() {
+            const data = await api('/api/overview');
+            const counts = data.counts || {};
+            document.getElementById('stats').innerHTML = ['users', 'messages', 'audio', 'models'].map(key => `
+                <div class="stat"><label>${key.replace('_', ' ')}</label><b>${Number(counts[key] || 0).toLocaleString('en-IN')}</b></div>
+            `).join('');
+        }
+
+        async function loadUsers() {
+            const q = encodeURIComponent(document.getElementById('userQuery').value.trim());
+            const data = await api(`/api/users?page=${state.users}&q=${q}`);
+            state.userTotal = data.total;
+            document.getElementById('userRows').innerHTML = data.users.map(user => `
+                <tr>
+                    <td><div>${escapeHtml(user.name || 'Unnamed')}</div><div class="muted mono">${escapeHtml(user.email)}</div></td>
+                    <td><span class="pill">${escapeHtml(user.account_type || 'individual')}</span><div class="muted">${escapeHtml(user.plan || 'Free')}</div></td>
+                    <td class="mono">${money(user.wallet_balance)}</td>
+                    <td class="mono">${money(user.credits)}</td>
+                    <td class="preview">${user.speech_count ? `<button class="ghost" data-speech-user="${escapeHtml(user.id)}" data-speech-name="${escapeHtml(user.name || user.email)}">${Number(user.speech_count).toLocaleString('en-IN')} spoken</button><div>${escapeHtml(user.latest_speech || '')}</div><div class="muted">${when(user.latest_speech_at)}</div>` : '<span class="muted">None</span>'}</td>
+                    <td class="muted">${when(user.created_at)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="muted">No users.</td></tr>';
+            document.getElementById('userPage').textContent = `${data.total} users · page ${data.page}`;
+        }
+
+        async function loadMessages() {
+            const q = encodeURIComponent(document.getElementById('messageQuery').value.trim());
+            const data = await api(`/api/messages?page=${state.messages}&q=${q}`);
+            state.messageTotal = data.total;
+            document.getElementById('messageRows').innerHTML = data.messages.map(message => `
+                <tr data-id="${message.id}" style="cursor:pointer">
+                    <td class="muted">${when(message.created_at)}</td>
+                    <td><div>${escapeHtml(message.name || '')}</div><div class="muted mono">${escapeHtml(message.email)}</div></td>
+                    <td>${escapeHtml(message.chat_title || 'Chat ' + message.chat_id)}</td>
+                    <td><span class="pill">${escapeHtml(message.model || message.role)}</span></td>
+                    <td class="preview">${escapeHtml(message.preview || '')}${message.has_image ? ' [image]' : ''}</td>
+                    <td class="mono">${message.cost_inr ? money(message.cost_inr) : '—'}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="muted">No messages.</td></tr>';
+            document.getElementById('messagePage').textContent = `${data.total} messages · page ${data.page}`;
+        }
+
+        function providerCard(name, pool) {
+            const env = (pool.env || []).map(key => `<div class="key-line"><span>${escapeHtml(key.label)}</span><span class="mono">${escapeHtml(key.hint)}</span></div>`).join('') || '<div class="muted">No env keys</div>';
+            const stored = (pool.stored || []).map(key => `
+                <div class="key-line">
+                    <span>${escapeHtml(key.label)} <span class="mono muted">${escapeHtml(key.key_hint)}</span></span>
+                    <button class="ghost" data-provider-key="${key.id}">Remove</button>
+                </div>
+            `).join('') || '<div class="muted">No dashboard keys</div>';
+            return `<article class="card"><h3>${name}</h3><div class="muted" style="margin-bottom:0.4rem">From Render env</div>${env}<div class="muted" style="margin:0.7rem 0 0.4rem">Added here</div>${stored}</article>`;
+        }
+
+        async function loadKeys() {
+            const data = await api('/api/keys');
+            const pools = data.providerKeys || {};
+            document.getElementById('providerCards').innerHTML =
+                providerCard('OpenAI', pools.openai) +
+                providerCard('Anthropic', pools.anthropic) +
+                providerCard('DeepSeek', pools.deepseek) +
+                providerCard('Grok (xAI)', pools.grok || {}) +
+                providerCard('Gemini', pools.gemini || {}) +
+                providerCard('Local (Ollama)', pools.local || {}) +
+                providerCard('OpenRouter', pools.openrouter || {}) +
+                providerCard('Custom', pools.custom || {});
+            document.getElementById('customerKeys').innerHTML = (data.customerKeys || []).map(key => `
+                <tr>
+                    <td><div>${escapeHtml(key.key_name)}</div><div class="mono muted">${escapeHtml(key.key_prefix)}…</div></td>
+                    <td><div>${escapeHtml(key.name || '')}</div><div class="muted mono">${escapeHtml(key.email)}</div></td>
+                    <td class="muted">${when(key.created_at)}</td>
+                    <td class="muted">${when(key.last_used_at)}</td>
+                    <td><button class="ghost" data-customer-key="${key.id}">Revoke</button></td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="muted">No customer keys.</td></tr>';
+        }
+
+        async function loadModels() {
+            const data = await api('/api/models');
+            document.getElementById('modelRows').innerHTML = (data.models || []).map(model => `
+                <tr id="row-${escapeHtml(model.slug)}">
+                    <td>
+                        <div style="font-weight:600">${escapeHtml(model.label)}</div>
+                        <div class="mono muted">${escapeHtml(model.slug)} · <span class="pill">${escapeHtml(model.provider)}</span></div>
+                    </td>
+                    <td class="mono">
+                        <div>${escapeHtml(model.upstream_model)}</div>
+                        ${model.base_url ? `<div class="muted" style="font-size:0.75rem">${escapeHtml(model.base_url)}</div>` : ''}
+                    </td>
+                    <td class="mono">${Number(model.input_usd).toFixed(2)} / ${Number(model.output_usd).toFixed(2)}</td>
+                    <td class="mono">₹${(Number(model.input_usd) * 96 * 1.30).toLocaleString('en-IN', { maximumFractionDigits: 2 })} / ₹${(Number(model.output_usd) * 96 * 1.30).toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+                    <td class="mono">${Number(model.context_limit).toLocaleString('en-IN')}</td>
+                    <td>
+                        <div style="display:flex; gap:0.4rem; align-items:center; flex-wrap:wrap">
+                            <button class="ghost" data-test-model="${escapeHtml(model.slug)}">Test</button>
+                            <button class="ghost ${model.enabled ? 'on' : ''}" data-toggle="${escapeHtml(model.slug)}" data-enabled="${model.enabled}">${model.enabled ? 'Enabled' : 'Disabled'}</button>
+                            <button class="ghost danger" data-delete-model="${escapeHtml(model.slug)}" data-label="${escapeHtml(model.label)}">Delete</button>
+                        </div>
+                        <div id="test-status-${escapeHtml(model.slug)}"></div>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="muted">No models configured.</td></tr>';
+        }
+
+        async function loadAudio() {
+            const q = encodeURIComponent(document.getElementById('audioQuery').value.trim());
+            const data = await api(`/api/audio?page=${state.audio}&q=${q}`);
+            state.audioTotal = data.total;
+            document.getElementById('audioRows').innerHTML = data.audio.map(item => `
+                <tr>
+                    <td class="muted">${when(item.created_at)}${item.duration_ms ? `<div>${Math.max(1, Math.round(item.duration_ms / 1000))}s</div>` : ''}</td>
+                    <td><div>${escapeHtml(item.name || 'Unnamed')}</div><div class="muted mono">${escapeHtml(item.email || '')}</div></td>
+                    <td class="preview">${escapeHtml(item.message || 'Not linked to a message yet')}</td>
+                    <td><audio class="audio-player" controls preload="none" src="${gate}/api/speech-audio/${Number(item.id)}"></audio><a class="ghost" href="${gate}/api/speech-audio/${Number(item.id)}?download=1">MP4</a></td>
+                </tr>
+            `).join('') || '<tr><td colspan="4" class="muted">No speech audio yet.</td></tr>';
+            document.getElementById('audioPage').textContent = `${data.total} recordings · page ${data.page}`;
+        }
+
+        // --- Event Handlers ---
+        document.getElementById('userRows').addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-speech-user]');
+            if (!button) return;
+            const data = await api('/api/users/' + encodeURIComponent(button.dataset.speechUser) + '/speech');
+            const speeches = data.speeches || [];
+            document.getElementById('modalTitle').textContent = `Spoken · ${button.dataset.speechName || 'User'}`;
+            const body = document.getElementById('modalBody');
+            body.innerHTML = speeches.map(item => {
+                const seconds = item.duration_ms ? Math.max(1, Math.round(item.duration_ms / 1000)) + 's' : '';
+                const player = item.audio_id
+                    ? `<audio controls preload="none" src="${gate}/api/speech-audio/${Number(item.audio_id)}"></audio>`
+                    : '<div class="muted">No audio stored for this one</div>';
+                const text = item.content || (item.audio_id ? 'Audio saved without a sent query' : '');
+                return `<div class="speech-item"><div class="muted">${when(item.created_at)} · ${escapeHtml(item.model || '')} ${seconds}</div><div>${escapeHtml(text)}</div>${player}</div>`;
+            }).join('') || 'No spoken messages.';
+            document.getElementById('messageModal').classList.add('open');
+        });
+
+        document.getElementById('userSearch').onclick = () => { state.users = 1; loadUsers().catch(err => document.getElementById('userError').textContent = err.message); };
+        document.getElementById('userPrev').onclick = () => { if (state.users > 1) { state.users--; loadUsers(); } };
+        document.getElementById('userNext').onclick = () => { if (state.users * 40 < state.userTotal) { state.users++; loadUsers(); } };
+        document.getElementById('audioSearch').onclick = () => { state.audio = 1; loadAudio().catch(err => document.getElementById('audioError').textContent  = err.message); };
+        document.getElementById('audioPrev').onclick = () => { if (state.audio > 1) { state.audio--; loadAudio(); } };
+        document.getElementById('audioNext').onclick = () => { if (state.audio * 40 < state.audioTotal) { state.audio++; loadAudio(); } };
+        document.getElementById('messageSearch').onclick = () => { state.messages = 1; loadMessages().catch(err => document.getElementById('messageError').textContent = err.message); };
+        document.getElementById('messagePrev').onclick = () => { if (state.messages > 1) { state.messages--; loadMessages(); } };
+        document.getElementById('messageNext').onclick = () => { if (state.messages * 40 < state.messageTotal) { state.messages++; loadMessages(); } };
+
+        document.getElementById('messageRows').addEventListener('click', async (event) => {
+            const row = event.target.closest('tr[data-id]');
+            if (!row) return;
+            const data = await api('/api/messages/' + row.dataset.id);
+            const message = data.message;
+            document.getElementById('modalTitle').textContent = `${message.email} · ${message.role} · ${message.model || ''}`;
+            document.getElementById('modalBody').textContent = message.content || '';
+            document.getElementById('messageModal').classList.add('open');
+        });
+        document.getElementById('modalClose').onclick = () => {
+            document.querySelectorAll('#modalBody audio').forEach(audio => audio.pause());
+            document.getElementById('messageModal').classList.remove('open');
+        };
+
+        document.getElementById('providerForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            document.getElementById('keyError').textContent = '';
+            try { await api('/api/provider-keys', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+                form.reset();
+                await loadKeys();
+                await loadOverview();
+            } catch (err) { document.getElementById('keyError').textContent = err.message; }
+        });
+
+        document.getElementById('providerCards').addEventListener('click', async (event) => {
+            const id = event.target.dataset.providerKey;
+            if (!id) return;
+            await api('/api/provider-keys/' + id, { method: 'DELETE' });
+            await loadKeys();
+        });
+        
+        document.getElementById('customerKeys').addEventListener('click', async (event) => {
+            const id = event.target.dataset.customerKey;
+            if (!id) return;
+            await api('/api/keys/' + id, { method: 'DELETE' });
+            await loadKeys();
+            await loadOverview();
+        });
+
+        document.getElementById('btnTestNewModel').addEventListener('click', async () => {
+            const form = document.getElementById('modelForm');
+            const feedback = document.getElementById('modelTestFeedback');
+            const provider = form.provider.value;
+            const upstream_model = (form.upstream_model.value || '').trim();
+            const base_url = (form.base_url.value || '').trim() || undefined;
+
+            if (!upstream_model) {
+                feedback.style.display = 'block';
+                feedback.className = 'test-feedback-box err';
+                feedback.textContent = 'Please enter an Upstream model name (e.g. qwen2.5-coder:7b or gpt-4o) before testing.';
+                return;
+            }
+
+            feedback.style.display = 'block';
+            feedback.className = 'test-feedback-box loading';
+            feedback.textContent = `Connecting to ${provider}/${upstream_model}…`;
+
+            try {
+                const res = await api('/api/models/test', {
+                    method: 'POST',
+                    body: JSON.stringify({ provider, upstream_model, base_url })
+                });
+                if (res.ok) {
+                    feedback.className = 'test-feedback-box ok';
+                    feedback.textContent = `✅ ${res.message || 'Connection verified successfully!'}`;
+                } else {
+                    feedback.className = 'test-feedback-box err';
+                    feedback.textContent = `❌ ${res.message || res.error || 'Connection failed'}`;
+                }
+            } catch (err) {
+                feedback.className = 'test-feedback-box err';
+                feedback.textContent = `❌ Connection test failed: ${err.message}`;
+            }
+        });
+
+        document.getElementById('modelForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const feedback = document.getElementById('modelTestFeedback');
+            document.getElementById('modelError').textContent = '';
+            const body = Object.fromEntries(new FormData(form));
+            body.input_usd = Number(body.input_usd);
+            body.output_usd = Number(body.output_usd);
+            body.context_limit = Number(body.context_limit);
+            if (!body.base_url) delete body.base_url;
+            try {
+                await api('/api/models', { method: 'POST', body: JSON.stringify(body) });
+                feedback.style.display = 'block';
+                feedback.className = 'test-feedback-box ok';
+                feedback.textContent = `✅ Model "${body.label}" (${body.slug}) added successfully!`;
+                form.reset();
+                form.context_limit.value = 128000;
+                form.input_usd.value = 0;
+                form.output_usd.value = 0;
+                await loadModels();
+                await loadOverview();
+            } catch (err) { document.getElementById('modelError').textContent = err.message; }
+        });
+
+        document.getElementById('modelRows').addEventListener('click', async (event) => {
+            const toggle = event.target.dataset.toggle;
+            const remove = event.target.dataset.deleteModel;
+            const testSlug = event.target.dataset.testModel;
+            const label = event.target.dataset.label || remove || toggle || testSlug;
+            document.getElementById('modelError').textContent = '';
+
+            if (testSlug) {
+                const btn = event.target;
+                const orig = btn.textContent;
+                const statusEl = document.getElementById(`test-status-${testSlug}`);
+                btn.disabled = true;
+                btn.textContent = 'Testing…';
+                if (statusEl) statusEl.innerHTML = '<span class="status-pill loading">Connecting…</span>';
+                try {
+                    const res = await api('/api/models/' + encodeURIComponent(testSlug) + '/test', { method: 'POST' });
+                    if (res.ok) {
+                        if (statusEl) statusEl.innerHTML = `<span class="status-pill ok" title="${escapeHtml(res.reply || '')}">✅ Connected (${res.latency_ms}ms)</span>`;
+                    } else {
+                        if (statusEl) statusEl.innerHTML = `<span class="status-pill err" title="${escapeHtml(res.error || '')}">❌ ${escapeHtml(res.error ? res.error.slice(0, 50) : 'Failed')}</span>`;
+                    }
+                } catch (err) {
+                    if (statusEl) statusEl.innerHTML = `<span class="status-pill err">❌ ${escapeHtml(err.message.slice(0, 50))}</span>`;
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = orig;
+                }
+                return;
+            }
+
+            if (toggle) {
+                try {
+                    const enabled = event.target.dataset.enabled !== 'true';
+                    await api('/api/models/' + encodeURIComponent(toggle), { method: 'PATCH', body: JSON.stringify({ enabled }) });
+                    await loadModels();
+                    await loadOverview();
+                } catch (err) { document.getElementById('modelError').textContent = err.message; }
+                return;
+            }
+
+            if (remove) {
+                if (!confirm(`Are you sure you want to permanently delete model "${label}" (${remove})?\n\nIt will be removed from all chat and workspace model options.`)) return;
+                try {
+                    await api('/api/models/' + encodeURIComponent(remove), { method: 'DELETE' });
+                    await loadModels();
+                    await loadOverview();
+                } catch (err) { document.getElementById('modelError').textContent = err.message; }
+                return;
+            }
+        });
+
+        // --- SIEM ---
+        function sevClass(s) { return ['high', 'medium', 'low'].includes(s) ? s : 'low'; }
+        function sevPill(s) { return `<span class="sev-pill ${sevClass(s)}">${escapeHtml(s || 'low')}</span>`; }
+        function fmtTime(ts) {
+            if (!ts) return '—';
+            try { return new Date(ts).toLocaleString('en-IN', { hour12: false }); } catch (e) { return ts; }
+        }
+
+        function renderSiemSummary(data) {
+            const s = data.summary || {};
+            const cards = [
+                { label: 'Active IP blocks', value: s.active_blocks || 0, sub: 'currently denied', cls: (s.active_blocks > 0 ? 'bad' : 'good') },
+                { label: 'Events (24h)', value: s.events_24h || 0, sub: `${s.events_1h || 0} in last hour`, cls: 'info' },
+                { label: 'High severity (24h)', value: s.high_24h || 0, sub: 'attack attempts', cls: (s.high_24h > 0 ? 'bad' : 'good') },
+                { label: 'Blocked prompts', value: s.blocked_prompts || 0, sub: `${s.blocked_prompts_24h || 0} in 24h`, cls: 'warn' },
+                { label: 'Distinct IPs (24h)', value: s.distinct_ips_24h || 0, sub: 'event sources', cls: 'info' },
+                { label: 'Total events', value: s.total_events || 0, sub: 'all time', cls: '' },
+            ];
+            document.getElementById('siemSummary').innerHTML = cards.map(c => `
+                <div class="siem-card ${c.cls}"><label>${c.label}</label><b>${Number(c.value).toLocaleString('en-IN')}</b><small>${escapeHtml(c.sub)}</small></div>
+            `).join('');
+        }
+
+        function renderSiemTimeline(rows) {
+            const el = document.getElementById('siemTimeline');
+            const meta = document.getElementById('siemTimelineMeta');
+            if (!rows || !rows.length) { el.innerHTML = '<div class="siem-empty" style="width:100%">No events in the last 24 hours</div>'; meta.textContent = ''; return; }
+            const max = Math.max(...rows.map(r => r.count)) || 1;
+            el.innerHTML = rows.map(r => {
+                const h = Math.max(2, Math.round((r.count / max) * 80));
+                return `<div class="siem-timeline-bar" style="height:${h}px" title="${escapeHtml(r.bucket)}: ${r.count}"></div>`;
+            }).join('');
+            const total = rows.reduce((a, r) => a + r.count, 0);
+            meta.textContent = `${total} events across ${rows.length} hour-buckets`;
+        }
+
+        function renderSiemBySeverity(rows) {
+            const el = document.getElementById('siemBySeverity');
+            const order = ['high', 'medium', 'low'];
+            const map = {}; (rows || []).forEach(r => map[r.severity] = r.count);
+            const total = order.reduce((a, s) => a + (map[s] || 0), 0);
+            if (!total) { el.innerHTML = '<div class="siem-empty">No events in the last 24 hours</div>'; return; }
+            const colors = { high: '#ef4444', medium: '#f59e0b', low: '#3b82f6' };
+            el.innerHTML = order.map(s => {
+                const c = map[s] || 0;
+                const pct = total ? Math.round((c / total) * 100) : 0;
+                return `<div class="siem-bar-row">
+                    ${sevPill(s)}
+                    <div class="siem-bar-track"><div class="siem-bar-fill" style="width:${pct}%;background:${colors[s]}"></div></div>
+                    <span class="siem-bar-count">${c}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function renderSiemByType(rows) {
+            const el = document.getElementById('siemByType');
+            if (!rows || !rows.length) { el.innerHTML = '<div class="siem-empty">No events in the last 24 hours</div>'; return; }
+            const max = Math.max(...rows.map(r => r.count)) || 1;
+            el.innerHTML = rows.map(r => `
+                <div class="siem-bar-row">
+                    <span class="siem-bar-label" title="${escapeHtml(r.event_type)}">${escapeHtml(r.event_type)}</span>
+                    <div class="siem-bar-track"><div class="siem-bar-fill" style="width:${Math.round((r.count / max) * 100)}%"></div></div>
+                    <span class="siem-bar-count">${r.count}</span>
+                </div>`).join('');
+        }
+
+        function renderSiemTopIps(rows) {
+            const el = document.getElementById('siemTopIps');
+            if (!rows || !rows.length) { el.innerHTML = '<div class="siem-empty">No IP activity in the last 24 hours</div>'; return; }
+            el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>IP</th><th>Events</th><th>Max severity</th></tr></thead><tbody>` +
+                rows.map(r => `<tr><td class="mono">${escapeHtml(r.ip)}</td><td>${r.count}</td><td>${sevPill(r.max_severity)}</td></tr>`).join('') +
+                `</tbody></table></div>`;
+        }
+
+        function renderSiemActiveBlocks(blocks) {
+            const el = document.getElementById('siemActiveBlocks');
+            if (!blocks || !blocks.length) { el.innerHTML = '<div class="siem-empty">No active IP blocks</div>'; return; }
+            el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>IP</th><th>Type</th><th>Severity</th><th>Hits</th><th>Expires</th><th></th></tr></thead><tbody>` +
+                blocks.map(b => {
+                    const expires = b.until ? fmtTime(b.until) : 'never';
+                    return `<tr>
+                        <td class="mono">${escapeHtml(b.ip)}</td>
+                        <td>${escapeHtml(b.type || '')}</td>
+                        <td>${sevPill(b.severity || 'high')}</td>
+                        <td>${b.hits || 1}</td>
+                        <td class="mono">${escapeHtml(expires)}</td>
+                        <td><button class="ghost" data-siem-unblock="${escapeHtml(b.ip)}" style="margin-top:0">Unblock</button></td>
+                    </tr>`;
+                }).join('') + `</tbody></table></div>`;
+        }
+
+        async function loadSiemOverview() {
+            const data = await api('/api/siem/overview');
+            renderSiemSummary(data);
+            renderSiemTimeline(data.timeline);
+            renderSiemBySeverity(data.bySeverity);
+            renderSiemByType(data.byType);
+            renderSiemTopIps(data.topIps);
+            renderSiemActiveBlocks(data.activeBlocks);
+            document.getElementById('siemStatus').textContent = 'Live · auto-refresh ' + (siemAuto ? 'on' : 'off');
+        }
+
+        async function loadSiemEvents() {
+            const sev = document.getElementById('siemSevFilter').value;
+            const data = await api('/api/siem/events?limit=100' + (sev ? '&severity=' + encodeURIComponent(sev) : ''));
+            const el = document.getElementById('siemEvents');
+            if (!data.events || !data.events.length) { el.innerHTML = '<div class="siem-empty">No security events recorded yet.</div>'; return; }
+            el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>IP</th><th>Path</th><th>Detail</th></tr></thead><tbody>` +
+                data.events.map(e => `<tr>
+                    <td class="mono">${escapeHtml(fmtTime(e.created_at))}</td>
+                    <td>${sevPill(e.severity)}</td>
+                    <td class="mono">${escapeHtml(e.event_type)}</td>
+                    <td class="mono"><span class="siem-truncate">${escapeHtml(e.ip || '—')}</span></td>
+                    <td class="mono">${escapeHtml(e.path || '—')}</td>
+                    <td class="siem-detail" title="${escapeHtml(e.detail || '')}">${escapeHtml(e.detail || '')}</td>
+                </tr>`).join('') + `</tbody></table></div>
+                <div class="siem-section-meta" style="margin-top:0.7rem">Showing ${data.events.length} of ${data.total} events</div>`;
+        }
+
+        function refreshSiem() {
+            document.getElementById('siemError').textContent = '';
+            Promise.all([loadSiemOverview(), loadSiemEvents()]).catch(err => {
+                document.getElementById('siemError').textContent = err.message;
+                document.getElementById('siemStatus').textContent = 'Error';
+            });
+        }
+
+        function startSiemPolling() {
+            stopSiemPolling();
+            if (siemAuto) siemTimer = setInterval(refreshSiem, 5000);
+        }
+        function stopSiemPolling() { if (siemTimer) { clearInterval(siemTimer); siemTimer = null; } }
+
+        document.getElementById('siemRefresh').onclick = refreshSiem;
+        document.getElementById('siemAuto').onclick = (e) => {
+            siemAuto = !siemAuto;
+            e.currentTarget.textContent = 'Auto: ' + (siemAuto ? 'ON' : 'OFF');
+            startSiemPolling();
+            document.getElementById('siemStatus').textContent = 'Live · auto-refresh ' + (siemAuto ? 'on' : 'off');
+        };
+        document.getElementById('siemSevFilter').onchange = () => loadSiemEvents().catch(err => document.getElementById('siemError').textContent = err.message);
+        document.getElementById('siemBlockBtn').onclick = async () => {
+            const ip = document.getElementById('siemBlockIp').value.trim();
+            if (!ip) return;
+            const permanent = document.getElementById('siemBlockPermanent').checked;
+            const reason = document.getElementById('siemBlockReason').value.trim();
+            try {
+                await api('/api/siem/block', { method: 'POST', body: JSON.stringify({ ip, reason, permanent }) });
+                document.getElementById('siemBlockIp').value = '';
+                document.getElementById('siemBlockReason').value = '';
+                document.getElementById('siemBlockPermanent').checked = false;
+                refreshSiem();
+            } catch (err) { document.getElementById('siemError').textContent = 'Block failed: ' + err.message; }
+        };
+        document.getElementById('siemActiveBlocks').addEventListener('click', async (event) => {
+            const ip = event.target.dataset.siemUnblock;
+            if (!ip) return;
+            if (!confirm('Unblock ' + ip + '?')) return;
+            try {
+                await api('/api/siem/block/' + encodeURIComponent(ip), { method: 'DELETE' });
+                refreshSiem();
+            } catch (err) { document.getElementById('siemError').textContent = 'Unblock failed: ' + err.message; }
+        });
+
+        siemReady = true;
+        // If the page was opened directly on the SIEM tab, kick it off now.
+        if (document.getElementById('panel-siem').classList.contains('active')) {
+            refreshSiem();
+            startSiemPolling();
+        }
+
+        // --- Metrics Tab Logic ---
+        const metricThresholds = {
+            time_to_first_byte: { good: 800,  warn: 1500, unit: 'ms' },
+            chat_ttfb:        { good: 800,  warn: 1500, unit: 'ms' },
+            chat_ttft:        { good: 800,  warn: 1500, unit: 'ms' },
+            time_to_complete: { good: 5000, warn: 9000, unit: 'ms' },
+            chat_ttco:        { good: 5000, warn: 9000, unit: 'ms' },
+            latency:          { good: 500,  warn: 2000, unit: 'ms' },
+            chat_latency:     { good: 5000, warn: 9000, unit: 'ms' },
+            agent_latency:    { good: 15000, warn: 30000, unit: 'ms' },
+            chat_pre_stream:  { good: 300,  warn: 800,  unit: 'ms' },
+            db_query:         { good: 20,   warn: 100,  unit: 'ms' },
+            db_query_tx:      { good: 20,   warn: 100,  unit: 'ms' },
+            http_request:     { good: 200,  warn: 800,  unit: 'ms' },
+            client_chat_ttfb: { good: 800,  warn: 1500, unit: 'ms' },
+            client_chat_ttco: { good: 6000, warn: 10000, unit: 'ms' },
+            client_chat_latency: { good: 6000, warn: 10000, unit: 'ms' },
+            client_chat_network: { good: 100, warn: 400, unit: 'ms' },
+            default:          { good: 500,  warn: 2000, unit: 'ms' }
+        };
+
+        const metricLabels = {
+            time_to_first_byte: 'Time to First Byte (TTFB)',
+            chat_ttfb: 'Time to First Byte (Chat)',
+            chat_ttft: 'Time to First Token (TTFT)',
+            time_to_complete: 'Time to Complete (TTCO)',
+            chat_ttco: 'Time to Complete (Chat)',
+            latency: 'Overall Request Latency',
+            chat_latency: 'Chat Total Latency',
+            agent_latency: 'Autonomous Agent Latency',
+            chat_pre_stream: 'Pre-Stream Processing Latency',
+            client_chat_ttfb: 'Client Time to First Byte (Browser)',
+            client_chat_ttco: 'Client Time to Complete (Browser)',
+            client_chat_latency: 'Client Total Latency (Browser)',
+            client_chat_network: 'Client Network Latency',
+            db_query: 'Database Query Latency',
+            db_query_tx: 'Database Transaction Query Latency',
+            http_request: 'HTTP Request Latency'
+        };
+
+        function formatMetricMs(n) {
+            if (n === null || n === undefined) return '—';
+            if (n < 1000) return `${Math.round(n)}ms`;
+            return `${(n / 1000).toFixed(2)}s`;
+        }
+
+        function classifyMetric(name, value) {
+            const t = metricThresholds[name] || metricThresholds.default;
+            if (value === null || value === undefined) return '';
+            if (value < t.good) return 'good';
+            if (value < t.warn) return 'warn';
+            return 'bad';
+        }
+
+        function formatUptimeSec(sec) {
+            if (!sec) return '—';
+            if (sec < 60) return `${sec}s`;
+            if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+            if (sec < 86400) return `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`;
+            return `${Math.floor(sec / 86400)}d ${Math.floor((sec % 86400) / 3600)}h`;
+        }
+
+        function renderMetricsSummary(data) {
+            const stats = data.stats || {};
+            const pick = (name) => stats[name] || {};
+
+            const ttfbObj = pick('time_to_first_byte').count ? pick('time_to_first_byte')
+                : (pick('chat_ttfb').count ? pick('chat_ttfb')
+                : (pick('chat_ttft').count ? pick('chat_ttft') : pick('client_chat_ttfb')));
+            const ttfbVal = ttfbObj.p95;
+            const ttfbCount = ttfbObj.count || 0;
+
+            const ttcoObj = pick('time_to_complete').count ? pick('time_to_complete')
+                : (pick('chat_ttco').count ? pick('chat_ttco') : pick('client_chat_ttco'));
+            const ttcoVal = ttcoObj.p95;
+            const ttcoCount = ttcoObj.count || 0;
+
+            const latObj = pick('chat_latency').count ? pick('chat_latency')
+                : (pick('latency').count ? pick('latency') : pick('http_request'));
+            const latVal = latObj.p95;
+            const latCount = latObj.count || 0;
+
+            const cards = [
+                { label: 'Time to First Byte (p95)', value: formatMetricMs(ttfbVal), sub: `${ttfbCount} samples`, metric: 'time_to_first_byte', val: ttfbVal },
+                { label: 'Time to Complete (p95)', value: formatMetricMs(ttcoVal), sub: `${ttcoCount} samples`, metric: 'time_to_complete', val: ttcoVal },
+                { label: 'Latency (p95)', value: formatMetricMs(latVal), sub: `${latCount} samples`, metric: 'latency', val: latVal },
+                { label: 'Pre-stream (p95)', value: formatMetricMs(pick('chat_pre_stream').p95), sub: `${pick('chat_pre_stream').count || 0} samples`, metric: 'chat_pre_stream', val: pick('chat_pre_stream').p95 },
+                { label: 'DB Query (p95)', value: formatMetricMs(pick('db_query').p95), sub: `${pick('db_query').count || 0} queries`, metric: 'db_query', val: pick('db_query').p95 },
+                { label: 'Uptime', value: formatUptimeSec(data.uptime_seconds), sub: `${data.memory_mb || 0} MB heap` },
+            ];
+
+            const el = document.getElementById('metricsSummary');
+            el.innerHTML = cards.map(c => {
+                const cls = c.metric ? classifyMetric(c.metric, c.val) : '';
+                return `
+                    <div class="siem-card ${cls}">
+                        <label>${escapeHtml(c.label)}</label>
+                        <b>${escapeHtml(c.value)}</b>
+                        <small>${escapeHtml(c.sub)}</small>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMetricsSections(data) {
+            const stats = data.stats || {};
+            const groups = {
+                'Core Timing & Streaming': [
+                    'time_to_first_byte',
+                    'time_to_complete',
+                    'latency',
+                    'chat_ttfb',
+                    'chat_ttft',
+                    'chat_ttco',
+                    'chat_latency',
+                    'chat_pre_stream',
+                    'agent_latency'
+                ],
+                'Client Browser Performance': [
+                    'client_time_to_first_byte',
+                    'client_chat_ttfb',
+                    'client_time_to_complete',
+                    'client_chat_ttco',
+                    'client_chat_latency',
+                    'client_latency',
+                    'client_chat_network',
+                    'client_chat_click'
+                ],
+                'Database Queries': [
+                    'db_query',
+                    'db_query_tx',
+                    'db_error'
+                ],
+                'HTTP Requests': [
+                    'http_request'
+                ],
+            };
+
+            const el = document.getElementById('metricsSections');
+            let html = '';
+
+            for (const [title, names] of Object.entries(groups)) {
+                const rows = names.filter(n => stats[n]).map(n => {
+                    const s = stats[n];
+                    if (!s) return '';
+                    const friendlyName = metricLabels[n] || n.replace(/_/g, ' ');
+                    return `
+                        <tr>
+                            <td>
+                                <div><strong style="color:var(--text-primary);">${escapeHtml(friendlyName)}</strong></div>
+                                <div class="muted mono" style="font-size:0.75rem;">${escapeHtml(n)} · n=${s.count}</div>
+                            </td>
+                            <td class="mono">${formatMetricMs(s.min)}</td>
+                            <td class="mono">${formatMetricMs(s.avg)}</td>
+                            <td class="mono">${formatMetricMs(s.p50)}</td>
+                            <td class="mono metric-val ${classifyMetric(n, s.p95)}">${formatMetricMs(s.p95)}</td>
+                            <td class="mono">${formatMetricMs(s.p99)}</td>
+                            <td class="mono">${formatMetricMs(s.max)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                if (!rows) continue;
+
+                html += `
+                    <div class="siem-section">
+                        <div class="siem-section-header">
+                            <div class="siem-section-title">${escapeHtml(title)}</div>
+                        </div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Metric</th>
+                                        <th>Min</th>
+                                        <th>Avg</th>
+                                        <th>p50</th>
+                                        <th>p95</th>
+                                        <th>p99</th>
+                                        <th>Max</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rows}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+
+            if (!html) {
+                html = `<div class="siem-section"><div class="siem-empty">No chat metrics collected yet. Send a message in Playground or run an Agent task to see live stats.</div></div>`;
+            }
+
+            el.innerHTML = html;
+        }
+
+        async function loadMetrics() {
+            const data = await api('/api/metrics');
+            renderMetricsSummary(data);
+            renderMetricsSections(data);
+            document.getElementById('metricsStatus').textContent = 'Live · auto-refresh ' + (metricsAuto ? 'on' : 'off');
+        }
+
+        function refreshMetrics() {
+            document.getElementById('metricsError').textContent = '';
+            loadMetrics().catch(err => {
+                document.getElementById('metricsError').textContent = err.message;
+                document.getElementById('metricsStatus').textContent = 'Error';
+            });
+        }
+
+        function startMetricsPolling() {
+            stopMetricsPolling();
+            if (metricsAuto) metricsTimer = setInterval(refreshMetrics, 5000);
+        }
+        function stopMetricsPolling() { if (metricsTimer) { clearInterval(metricsTimer); metricsTimer = null; } }
+
+        document.getElementById('metricsRefresh').onclick = refreshMetrics;
+        document.getElementById('metricsAuto').onclick = (e) => {
+            metricsAuto = !metricsAuto;
+            e.currentTarget.textContent = 'Auto: ' + (metricsAuto ? 'ON' : 'OFF');
+            startMetricsPolling();
+            document.getElementById('metricsStatus').textContent = 'Live · auto-refresh ' + (metricsAuto ? 'on' : 'off');
+        };
+        document.getElementById('metricsReset').onclick = async () => {
+            if (!confirm('Reset all collected latency and performance metrics?')) return;
+            try {
+                await api('/api/metrics/reset', { method: 'POST' });
+                refreshMetrics();
+            } catch (err) {
+                document.getElementById('metricsError').textContent = 'Reset failed: ' + err.message;
+            }
+        };
+        document.getElementById('metricsPopout').href = gate + '/metrics';
+
+        metricsReady = true;
+        if (document.getElementById('panel-metrics').classList.contains('active')) {
+            refreshMetrics();
+            startMetricsPolling();
+        }
+
+        // --- Agent Actions Tab Logic ---
+        function renderAgentActions(rows) {
+            const el = document.getElementById('agentActionsList');
+            if (!rows.length) {
+                el.innerHTML = '<div class="empty">No ' + escapeHtml(document.getElementById('agentStatusFilter').value) + ' actions.</div>';
+                return;
+            }
+            el.innerHTML = rows.map(a => {
+                const pending = a.status === 'pending';
+                const params = a.params && typeof a.params === 'object' ? JSON.stringify(a.params) : (a.params || '');
+                return `<div class="siem-section" style="margin-bottom:0.75rem">
+                    <div class="siem-section-header">
+                        <div class="siem-section-title">${escapeHtml(a.action)} <span style="font-size:0.75rem;color:var(--text-secondary)">· ${escapeHtml(a.status)}</span></div>
+                        <div class="siem-section-meta">${escapeHtml(when(a.created_at))}</div>
+                    </div>
+                    <div style="font-size:0.85rem;color:var(--text-secondary);margin:0.3rem 0">${escapeHtml(a.reason || '')}</div>
+                    <code style="font-size:0.78rem;color:var(--text-secondary)">${escapeHtml(params)}</code>
+                    ${a.decided_by ? `<div style="font-size:0.75rem;color:var(--text-secondary);margin-top:0.3rem">decided by ${escapeHtml(a.decided_by)}</div>` : ''}
+                    ${pending ? `<div class="siem-toolbar-inline" style="margin-top:0.6rem">
+                        <button class="ghost" onclick="approveAgentAction('${escapeHtml(a.id)}')">Approve</button>
+                        <button class="ghost" onclick="rejectAgentAction('${escapeHtml(a.id)}')">Reject</button>
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        async function loadAgentActions() {
+            const errEl = document.getElementById('agentError');
+            errEl.textContent = '';
+            const status = document.getElementById('agentStatusFilter').value;
+            try {
+                const data = await api('/api/agent-actions?status=' + encodeURIComponent(status));
+                renderAgentActions(data.actions || []);
+            } catch (err) {
+                errEl.textContent = 'Load failed: ' + err.message;
+            }
+        }
+
+        window.approveAgentAction = async function (id) {
+            try { await api('/api/agent-actions/' + encodeURIComponent(id) + '/approve', { method: 'POST' }); loadAgentActions(); }
+            catch (err) { document.getElementById('agentError').textContent = 'Approve failed: ' + err.message; }
+        };
+        window.rejectAgentAction = async function (id) {
+            try { await api('/api/agent-actions/' + encodeURIComponent(id) + '/reject', { method: 'POST' }); loadAgentActions(); }
+            catch (err) { document.getElementById('agentError').textContent = 'Reject failed: ' + err.message; }
+        };
+
+        // --- Agent chat ---
+        let agentHistory = [];      // [{role:'user'|'assistant', content}]
+        let agentSessionCost = 0;   // ₹ accumulated this browser session
+        let agentBusy = false;
+
+        function mdToHtml(text) {
+            try {
+                const raw = (typeof marked !== 'undefined')
+                    ? marked.parse(String(text ?? ''), { breaks: true, gfm: true })
+                    : escapeHtml(text).replace(/\n/g, '<br>');
+                return (typeof DOMPurify !== 'undefined') ? DOMPurify.sanitize(raw) : raw;
+            } catch (e) {
+                return escapeHtml(text).replace(/\n/g, '<br>');
+            }
+        }
+
+        function renderAgentChat(busy) {
+            const el = document.getElementById('agentChat');
+            if (!agentHistory.length && !busy) {
+                el.innerHTML = '<div class="empty">Ask the agent about users, usage, security events or database health.</div>';
+                return;
+            }
+            const bubbles = agentHistory.map(m => {
+                const mine = m.role === 'user';
+                const inner = mine ? escapeHtml(m.content).replace(/\n/g, '<br>') : mdToHtml(m.content);
+                const style = mine
+                    ? 'align-self:flex-end;max-width:80%;background:rgba(99,102,241,0.15);border-radius:10px;padding:0.6rem 0.8rem;font-size:0.88rem;line-height:1.45;white-space:pre-wrap'
+                    : 'align-self:flex-start;max-width:88%;background:var(--bg-elevated);border-radius:10px;padding:0.6rem 0.85rem;font-size:0.88rem;line-height:1.5';
+                return `<div class="agent-msg ${mine ? 'agent-msg-user' : 'agent-msg-bot'}" style="${style}">${inner}</div>`;
+            }).join('');
+            const spinner = busy ? '<div style="align-self:flex-start;color:var(--text-secondary);font-size:0.85rem">Agent is checking the database…</div>' : '';
+            el.innerHTML = bubbles + spinner;
+            el.scrollTop = el.scrollHeight;
+        }
+
+        function fmtInr(n) {
+            return '₹' + Number(n || 0).toFixed(4);
+        }
+
+        async function sendAgentMessage() {
+            if (agentBusy) return;
+            const input = document.getElementById('agentInput');
+            const text = input.value.trim();
+            if (!text) return;
+            const errEl = document.getElementById('agentError');
+            errEl.textContent = '';
+            input.value = '';
+            agentHistory.push({ role: 'user', content: text });
+            agentBusy = true;
+            renderAgentChat(true);
+            try {
+                const data = await api('/api/agent/chat', {
+                    method: 'POST',
+                    body: JSON.stringify({ history: agentHistory })
+                });
+                agentHistory.push({ role: 'assistant', content: data.reply || '(no reply)' });
+                agentSessionCost += Number(data.costInr) || 0;
+                document.getElementById('agentCost').textContent = 'session cost: ' + fmtInr(agentSessionCost);
+                document.getElementById('agentLastRun').textContent =
+                    'last run: ' + fmtInr(data.costInr) + ' · ' + (data.totalTokens||0) + ' tokens · ' + data.steps + ' step(s) · ' + data.stopped;
+                // If the agent proposed something, refresh the approvals list.
+                loadAgentActions();
+            } catch (err) {
+                errEl.textContent = 'Agent error: ' + err.message;
+                // Drop the unanswered user turn so retry isn't duplicated in context.
+                agentHistory.pop();
+            } finally {
+                agentBusy = false;
+                renderAgentChat(false);
+            }
+        }
+
+        document.getElementById('agentSend').addEventListener('click', sendAgentMessage);
+        document.getElementById('agentInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAgentMessage(); }
+        });
+        document.getElementById('agentClear').addEventListener('click', () => {
+            agentHistory = [];
+            document.getElementById('agentError').textContent = '';
+            document.getElementById('agentLastRun').textContent = '';
+            renderAgentChat(false);
+        });
+
+        document.getElementById('agentRefresh').addEventListener('click', loadAgentActions);
+        document.getElementById('agentStatusFilter').addEventListener('change', loadAgentActions);
+
+        agentReady = true;
+        if (document.getElementById('panel-agent').classList.contains('active')) {
+            renderAgentChat(false);
+            loadAgentActions();
+        }
+
+        // --- Boot ---
+        Promise.all([loadOverview(), loadUsers(), loadMessages(), loadAudio(), loadKeys(), loadModels()]).catch(err => {
+            document.getElementById('userError').textContent = err.message;
+        });
+    </script>
+</body>
+</html>
