@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Usage Stats | LLMDuniya</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/usage.css">
+
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body class="app-shell app-shell-page">
+
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <a href="/" class="logo-link">
+                <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width: 32px; height: 32px;">
+                    <defs>
+                        <linearGradient id="logoGradDash" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#6366f1" />
+                            <stop offset="100%" stop-color="#a78bfa" />
+                        </linearGradient>
+                    </defs>
+                    <path d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z" fill="none" stroke="url(#logoGradDash)" stroke-width="5" stroke-linejoin="round" />
+                    <path d="M42 30 L42 70 M42 30 Q68 30 68 50 Q68 70 42 70" fill="none" stroke="#f5f5f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <div class="logo-text">LLM<span>Duniya</span></div>
+            </a>
+        </div>
+
+        <div class="sidebar-nav">
+            <a href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                Home
+            </a>
+            <a href="/playground">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                Playground
+            </a>
+            <a href="/agent">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                Agent Workspace
+            </a>
+            <a href="/usage" class="active">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                Usage
+            </a>
+            <a href="/pricing">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                Pricing
+            </a>
+            <a href="/api-keys">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                API Keys
+            </a>
+        </div>
+
+        <div class="sidebar-footer" id="userProfileMini"></div>
+    </aside>
+
+    <main class="main-content">
+        <div class="page-header">
+            <div class="page-toolbar">
+                <button class="mobile-menu-btn" type="button" onclick="toggleSidebar()" aria-label="Open menu">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <a href="/playground" class="back-play">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    <span class="back-full">Back to Playground</span>
+                    <span class="back-short">Back</span>
+                </a>
+            </div>
+            <div class="page-header-main">
+                <h1>Usage</h1>
+                <p id="rangeCaption">Token mix and wallet debit for the last 7 days.</p>
+            </div>
+            <div class="time-filters">
+                <button class="time-filter active" onclick="setTimeRange('7d', 7)" id="filter-7d">7d</button>
+                <button class="time-filter" onclick="setTimeRange('14d', 14)" id="filter-14d">14d</button>
+                <button class="time-filter" onclick="setTimeRange('30d', 30)" id="filter-30d">30d</button>
+            </div>
+        </div>
+
+        <div id="usageSkeleton" class="skeleton-usage" aria-busy="true" aria-live="polite">
+            <div class="skeleton-usage-cards">
+                <article class="skeleton-usage-card">
+                    <div class="skeleton-loader sk-sm"></div>
+                    <div class="skeleton-loader sk-lg"></div>
+                    <div class="skeleton-loader sk-sm"></div>
+                </article>
+                <article class="skeleton-usage-card">
+                    <div class="skeleton-loader sk-sm"></div>
+                    <div class="skeleton-loader sk-lg"></div>
+                    <div class="skeleton-loader sk-full"></div>
+                </article>
+            </div>
+            <div class="skeleton-usage-chart">
+                <div class="skeleton-loader sk-md"></div>
+                <div class="skeleton-loader sk-chart"></div>
+            </div>
+        </div>
+
+        <div id="usageBody" hidden>
+        <section class="overview">
+            <article class="panel spend">
+                <div class="kicker" id="spendKicker">Wallet debit · 7 days</div>
+                <div class="spend-row">
+                    <div>
+                        <div class="spend-value num" id="totalCost" title="Same formula as Playground: model USD × 96 × 1.30">₹0</div>
+                        <div class="spend-exact num" id="totalCostExact">₹0.00 exact</div>
+                    </div>
+                    <div class="spend-side">
+                        <div class="side-stat">
+                            <span class="num" id="totalRequests" title="0">0</span>
+                            <label>Requests</label>
+                        </div>
+                        <div class="side-stat">
+                            <span class="num" id="avgCost" title="₹0.00">₹0</span>
+                            <label>Per request</label>
+                        </div>
+                    </div>
+                </div>
+            </article>
+            <article class="panel token-mix">
+                <div class="kicker">Token mix</div>
+                <div class="token-head">
+                    <div class="token-total num" id="totalTokens" title="0">0</div>
+                    <div class="token-exact num" id="totalTokensExact">0 tokens</div>
+                </div>
+                <div class="mix-track" aria-hidden="true">
+                    <div class="mix-in" id="mixIn"></div>
+                    <div class="mix-out" id="mixOut"></div>
+                </div>
+                <div class="mix-legend">
+                    <span><i class="dot in"></i> Input <b class="num" id="inputTokens">0</b></span>
+                    <span><i class="dot out"></i> Output <b class="num" id="outputTokens">0</b></span>
+                </div>
+            </article>
+        </section>
+
+        <section class="lower">
+            <div class="chart-section">
+                <div class="section-head">
+                    <h2>Daily tokens</h2>
+                    <div class="legend-inline">
+                        <span><i class="dot in"></i> Input</span>
+                        <span><i class="dot out"></i> Output</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="usageChart"></canvas>
+                </div>
+            </div>
+            <div class="models-section">
+                <div class="section-head">
+                    <h2>By model</h2>
+                </div>
+                <div class="model-list" id="modelList">
+                    <div class="empty-note">Loading models…</div>
+                </div>
+            </div>
+        </section>
+
+        <section class="activity-section">
+            <div class="section-head" style="padding-bottom: 0.4rem;">
+                <h2>Recent calls</h2>
+            </div>
+            <div class="call-list" id="callList">
+                <div class="call-empty">Loading data…</div>
+            </div>
+        </section>
+        </div>
+    </main>
+
+    <script>
+        let chartInstance = null;
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('active');
+        }
+
+        fetch('/auth/me', { credentials: 'include' })
+            .then(res => { if(res.status === 401) window.location.href = '/login'; return res.json(); })
+            .then(data => {
+                const name = data.user.name.split(' ')[0];
+                document.getElementById('userProfileMini').innerHTML = `
+                    <div class="user-info-mini">
+                        <img src="${data.user.picture}" class="user-avatar">
+                        <span style="font-size: 0.85rem; font-weight: 600;">${name}</span>
+                    </div>
+                    <button class="btn-logout" onclick="logout()">Logout</button>
+                `;
+            });
+
+        function logout() {
+            fetch('/auth/logout', { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(() => window.location.href = '/login');
+        }
+
+        function formatCount(n) {
+            n = Number(n) || 0;
+            if (n < 10000) return new Intl.NumberFormat('en-IN').format(n);
+            return new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+        }
+
+        function formatExact(n) {
+            return new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Number(n) || 0);
+        }
+
+        function formatINR(n) {
+            n = Number(n) || 0;
+            if (n <= 0) return '₹0';
+            if (n >= 100000) return '₹' + new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+            if (n >= 1) return '₹' + new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+            if (n >= 0.01) return '₹' + n.toFixed(2);
+            return '₹' + n.toFixed(4);
+        }
+
+        function formatINRExact(n) {
+            n = Number(n) || 0;
+            if (n <= 0) return '₹0.00';
+            if (n >= 1) return '₹' + new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+            return '₹' + n.toFixed(4);
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        }
+
+        function formatWhen(iso) {
+            const date = new Date(iso);
+            const full = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(date);
+            const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+            if (minutes < 1) return { short: 'Just now', full };
+            if (minutes < 60) return { short: minutes + 'm ago', full };
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return { short: hours + 'h ago', full };
+            const days = Math.floor(hours / 24);
+            if (days < 7) return { short: days + 'd ago', full };
+            return { short: full, full };
+        }
+
+        function setFigure(id, display, exact) {
+            const el = document.getElementById(id);
+            el.textContent = display;
+            el.title = exact;
+        }
+
+        function clipRoundRect(ctx, x, y, w, h, r) {
+            const radius = Math.max(0, Math.min(r, w / 2, h / 2));
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        function renderChart(labels, input, output) {
+            const ctx = document.getElementById('usageChart').getContext('2d');
+            if (chartInstance) chartInstance.destroy();
+
+            const totals = labels.map((_, index) => (Number(input[index]) || 0) + (Number(output[index]) || 0));
+            const tickStep = labels.length > 16 ? 2 : 1;
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Tokens',
+                        data: totals,
+                        backgroundColor: 'rgba(0,0,0,0)',
+                        hoverBackgroundColor: 'rgba(0,0,0,0)',
+                        borderWidth: 0,
+                        maxBarThickness: 26,
+                        categoryPercentage: 0.62,
+                        barPercentage: 0.9
+                    }]
+                },
+                plugins: [{
+                    id: 'joinedDailyBars',
+                    afterDatasetsDraw(chart) {
+                        const meta = chart.getDatasetMeta(0);
+                        const canvas = chart.ctx;
+                        meta.data.forEach((bar, index) => {
+                            const inn = Number(input[index]) || 0;
+                            const out = Number(output[index]) || 0;
+                            const total = inn + out;
+                            if (!total) return;
+                            const props = bar.getProps(['x', 'y', 'base', 'width'], true);
+                            const left = props.x - props.width / 2;
+                            const top = Math.min(props.y, props.base);
+                            const height = Math.abs(props.base - props.y);
+                            const inputHeight = height * (inn / total);
+                            canvas.save();
+                            clipRoundRect(canvas, left, top, props.width, height, 8);
+                            canvas.clip();
+                            canvas.fillStyle = '#a78bfa';
+                            canvas.fillRect(left, top, props.width, height - inputHeight + 0.6);
+                            canvas.fillStyle = '#6366f1';
+                            canvas.fillRect(left, top + height - inputHeight - 0.6, props.width, inputHeight + 0.6);
+                            canvas.restore();
+                        });
+                    }
+                }],
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-surface').trim(), titleColor: getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim(), bodyColor: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
+                            titleFont: { family: 'Google Sans' },
+                            bodyFont: { family: 'Inter' },
+                            borderColor: '#27272a',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                                label(item) {
+                                    const index = item.dataIndex;
+                                    return [
+                                        'Input  ' + formatExact(input[index]),
+                                        'Output  ' + formatExact(output[index])
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
+                                font: { family: 'Google Sans', size: 11 },
+                                maxRotation: 0,
+                                autoSkip: true,
+                                callback: function (value, index) {
+                                    return index % tickStep === 0 ? this.getLabelForValue(value) : '';
+                                }
+                            }
+                        },
+                        y: {
+                            grid: { color: getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#27272a' },
+                            border: { display: false },
+                            ticks: {
+                                color: getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim(),
+                                font: { family: 'Inter', size: 11, weight: '500' },
+                                callback: value => formatCount(value)
+                            },
+                            beginAtZero: true,
+                            suggestedMax: 10
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderModels(models, totalTokens) {
+            const list = document.getElementById('modelList');
+            if (!models || models.length === 0) {
+                list.innerHTML = '<div class="empty-note">No model usage in this range.</div>';
+                return;
+            }
+            const peak = Math.max(...models.map(m => m.inputTokens + m.outputTokens), 1);
+            list.innerHTML = models.map(model => {
+                const tokens = model.inputTokens + model.outputTokens;
+                const width = Math.max(6, Math.round((tokens / peak) * 100));
+                const share = totalTokens > 0 ? Math.round((tokens / totalTokens) * 100) : 0;
+                return `
+                    <div class="model-row">
+                        <div class="model-name">${escapeHtml(model.model)}</div>
+                        <div class="model-count num" title="${formatExact(tokens)} tokens">${formatCount(tokens)} · ${share}%</div>
+                        <div class="model-meta" title="${formatExact(model.inputTokens)} in, ${formatExact(model.outputTokens)} out"><span style="width:${width}%"></span></div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderCalls(logs) {
+            const list = document.getElementById('callList');
+            if (!logs || logs.length === 0) {
+                list.innerHTML = '<div class="call-empty">No usage in this range. Send a message in the Playground.</div>';
+                return;
+            }
+            const peak = Math.max(...logs.map(log => (Number(log.prompt_tokens) || 0) + (Number(log.completion_tokens) || 0)), 1);
+            list.innerHTML = logs.map(log => {
+                const input = Number(log.prompt_tokens) || 0;
+                const output = Number(log.completion_tokens) || 0;
+                const tokens = input + output;
+                const when = formatWhen(log.created_at);
+                const width = Math.max(4, Math.round((tokens / peak) * 100));
+                const cost = Number(log.cost_inr) || 0;
+                return `
+                    <div class="call" onclick="sessionStorage.setItem('llmduniya-resume-chat','1'); window.location.href='/playground'">
+                        <div class="call-id">
+                            <span class="model-pill">${escapeHtml(log.model)}</span>
+                            <span class="call-time" title="${escapeHtml(when.full)}">${escapeHtml(when.short)}</span>
+                        </div>
+                        <div class="call-flow">
+                            <span class="tok num" title="${formatExact(input)} input tokens"><em>In</em>${formatCount(input)}</span>
+                            <span class="tok num" title="${formatExact(output)} output tokens"><em>Out</em>${formatCount(output)}</span>
+                            <div class="flow-track" title="${formatExact(tokens)} tokens"><span style="width:${width}%"></span></div>
+                        </div>
+                        <div class="cost-text num" title="${formatINRExact(cost)}">${formatINR(cost)}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function setUsageLoading(loading) {
+            const skeleton = document.getElementById('usageSkeleton');
+            const body = document.getElementById('usageBody');
+            if (skeleton) {
+                skeleton.hidden = !loading;
+                // Belt-and-suspenders: .skeleton-usage uses display:grid, which can
+                // out-rank the [hidden] attribute. Force display so the shimmer
+                // boxes reliably clear once data loads (or on error).
+                skeleton.style.display = loading ? '' : 'none';
+                skeleton.setAttribute('aria-busy', loading ? 'true' : 'false');
+            }
+            if (body) {
+                body.hidden = loading;
+                body.style.display = loading ? 'none' : '';
+            }
+        }
+
+        function loadUsageData(days) {
+            setUsageLoading(true);
+            fetch(`/api/user/usage?days=${days}`, { credentials: 'include' })
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(data => {
+                    setUsageLoading(false);
+                    const input = Number(data.inputTokens) || 0;
+                    const output = Number(data.outputTokens) || 0;
+                    const total = Number(data.totalTokens) || 0;
+                    const requests = Number(data.totalRequests) || 0;
+                    const cost = Number(data.totalCost) || 0;
+                    const avg = Number(data.avgCost) || 0;
+                    const inShare = total > 0 ? (input / total) * 100 : 0;
+                    const outShare = total > 0 ? (output / total) * 100 : 0;
+
+                    document.getElementById('spendKicker').textContent = `Wallet debit · ${days} days`;
+                    document.getElementById('rangeCaption').textContent = `Token mix and wallet debit for the last ${days} days.`;
+                    setFigure('totalCost', formatINR(cost), formatINRExact(cost));
+                    document.getElementById('totalCostExact').textContent = formatINRExact(cost) + ' exact';
+                    setFigure('totalRequests', formatCount(requests), formatExact(requests) + ' requests');
+                    setFigure('avgCost', formatINR(avg), formatINRExact(avg) + ' per request');
+                    setFigure('totalTokens', formatCount(total), formatExact(total) + ' tokens');
+                    document.getElementById('totalTokensExact').textContent = formatExact(total) + ' tokens';
+                    setFigure('inputTokens', formatCount(input), formatExact(input) + ' input tokens');
+                    setFigure('outputTokens', formatCount(output), formatExact(output) + ' output tokens');
+                    document.getElementById('mixIn').style.width = inShare + '%';
+                    document.getElementById('mixOut').style.width = outShare + '%';
+
+                    renderModels(data.models || [], total);
+                    renderCalls(data.recentLogs || []);
+                    renderChart(data.chartLabels || [], data.chartInput || [], data.chartOutput || []);
+                }).catch(err => {
+                    console.error('Error loading usage:', err);
+                    setUsageLoading(false);
+                    const caption = document.getElementById('rangeCaption');
+                    if (caption) caption.textContent = 'Could not load usage data. Please refresh.';
+                });
+        }
+
+        window.addEventListener('themechange', () => { if (chartInstance) { chartInstance.options.scales.y.grid.color = getComputedStyle(document.documentElement).getPropertyValue('--border').trim(); chartInstance.update(); } });
+        loadUsageData(7);
+
+        function setTimeRange(rangeLabel, days) {
+            document.querySelectorAll('.time-filter').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`filter-${rangeLabel}`).classList.add('active');
+            loadUsageData(days);
+        }
+
+        document.querySelectorAll('a[href="/playground"]').forEach(link => {
+            link.addEventListener('click', () => sessionStorage.setItem('llmduniya-resume-chat', '1'));
+        });
+    </script>
+<script>/*tt-chart*/
+window.addEventListener('themechange',()=>{if(typeof chartInstance==='undefined'||!chartInstance)return;const v=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();const o=chartInstance.options;o.scales.x.ticks.color=o.scales.y.ticks.color=v('--text-secondary');o.scales.y.grid.color=v('--border');Object.assign(o.plugins.tooltip,{backgroundColor:v('--bg-surface'),titleColor:v('--text-primary'),bodyColor:v('--text-secondary')});chartInstance.update();});
+</script></body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Keys | LLMDuniya</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app.css">
+    <style>
+        body { min-height: 100vh; padding: 2rem; }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        .header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            column-gap: 0.75rem;
+            row-gap: 0.65rem;
+            margin-bottom: 1.5rem;
+        }
+        .header .back-btn { grid-column: 1; grid-row: 1; justify-self: start; }
+        .header h1 { grid-column: 1 / -1; grid-row: 2; font-size: clamp(1.45rem, 4vw, 2rem); font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+        .header .theme-toggle { grid-column: 2; grid-row: 1; }
+        p.subtitle { color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.95rem; line-height: 1.6; }
+
+        .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 2rem; }
+        .card h2 { font-size: 1.25rem; font-weight: 600; margin-bottom: 1.5rem; }
+
+        .input-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+        input[type="text"], select {
+            background: var(--bg-base);
+            border: 1px solid var(--border);
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: 0.2s;
+        }
+        input[type="text"] { flex: 1; min-width: 200px; }
+        input[type="text"]:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+        
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        button:hover { background: var(--primary-hover); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .new-key-container { display: none; margin-top: 1.5rem; }
+        .new-key-container.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .new-key-box {
+            background: rgba(74, 222, 128, 0.05);
+            border: 1px solid rgba(74, 222, 128, 0.3);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        .new-key-title { color: var(--success); font-weight: 600; margin-bottom: 0.5rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
+        .new-key-value {
+            font-family: 'Roboto Mono', monospace;
+            background: var(--bg-base);
+            padding: 1rem;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            word-break: break-all;
+            margin-bottom: 1rem;
+            border: 1px solid var(--border);
+        }
+        .new-key-warning { color: var(--error); font-size: 0.8rem; margin-bottom: 1rem; }
+        .copy-btn { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border); padding: 0.5rem 1rem; font-size: 0.8rem; }
+        .copy-btn:hover { background: var(--border); }
+
+        .key-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem;
+            background: var(--bg-base);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 0.75rem;
+            transition: 0.2s;
+        }
+        .key-item:hover { border-color: var(--text-muted); }
+        .key-info { display: flex; flex-direction: column; gap: 0.35rem; }
+        .key-prefix { font-family: 'Roboto Mono', monospace; color: var(--primary); font-weight: 600; font-size: 0.95rem; }
+        .key-meta { font-size: 0.8rem; color: var(--text-muted); }
+        .key-meta.warning { color: var(--warning); }
+        .key-meta.expired { color: var(--error); font-weight: 600; }
+        
+        .btn-danger {
+            background: transparent;
+            color: var(--error);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+        .btn-danger:hover { background: rgba(248, 113, 113, 0.1); }
+
+        .empty-state { text-align: center; color: var(--text-muted); padding: 2rem; font-size: 0.9rem; }
+        
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        @media (max-width: 768px) {
+            body { padding: 1.15rem 1rem 2rem; }
+            .card { padding: 1.25rem; }
+            .input-group { flex-direction: column; }
+            input[type="text"] { min-width: 0; width: 100%; }
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>API Keys</h1>
+            <a href="/playground" class="back-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                <span class="back-full">Back to Playground</span>
+                <span class="back-short">Back</span>
+            </a>
+        </div>
+        <p class="subtitle">Manage your API keys to access the LLMDuniya API programmatically. Never share your keys or commit them to public repositories.</p>
+
+        <div class="new-key-container" id="newKeyContainer">
+            <div class="new-key-box">
+                <div class="new-key-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                    API Key Generated Successfully
+                </div>
+                <div class="new-key-warning">⚠️ Copy this key now. You will not be able to see it again.</div>
+                <div class="new-key-value" id="newKeyValue"></div>
+                <button class="copy-btn" onclick="copyKey()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    Copy to Clipboard
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Generate New Key</h2>
+            <div class="input-group">
+                <input type="text" id="keyName" placeholder="Key Name (e.g., My Python Script)" maxlength="50">
+                <select id="keyDays">
+                    <option value="30">Expires in 30 days</option>
+                    <option value="90" selected>Expires in 90 days</option>
+                    <option value="365">Expires in 1 year</option>
+                </select>
+                <button onclick="generateKey()" id="genBtn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Generate Key
+                </button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Your Active Keys</h2>
+            <div id="keyList">
+                <div class="key-item skeleton-key-row">
+                    <div class="key-info">
+                        <div class="skeleton-loader sk-md"></div>
+                        <div class="skeleton-loader sk-sm"></div>
+                    </div>
+                    <div class="skeleton-loader sk-btn"></div>
+                </div>
+                <div class="key-item skeleton-key-row">
+                    <div class="key-info">
+                        <div class="skeleton-loader sk-md"></div>
+                        <div class="skeleton-loader sk-sm"></div>
+                    </div>
+                    <div class="skeleton-loader sk-btn"></div>
+                </div>
+                <div class="key-item skeleton-key-row">
+                    <div class="key-info">
+                        <div class="skeleton-loader sk-md"></div>
+                        <div class="skeleton-loader sk-sm"></div>
+                    </div>
+                    <div class="skeleton-loader sk-btn"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Copied to clipboard!</div>
+
+    <script>
+        const csrfHeader = { 'X-Requested-With': 'XMLHttpRequest' };
+        let latestKey = '';
+
+        function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        function copyKey() {
+            if (!latestKey) return;
+            navigator.clipboard.writeText(latestKey).then(() => {
+                showToast('API key copied to clipboard!');
+            }).catch(() => {
+                showToast('Failed to copy. Please select and copy manually.');
+            });
+        }
+
+        function renderKeySkeletons() {
+            const list = document.getElementById('keyList');
+            list.innerHTML = [0, 1, 2].map(() => `
+                <div class="key-item skeleton-key-row">
+                    <div class="key-info">
+                        <div class="skeleton-loader sk-md"></div>
+                        <div class="skeleton-loader sk-sm"></div>
+                    </div>
+                    <div class="skeleton-loader sk-btn"></div>
+                </div>
+            `).join('');
+        }
+
+        async function loadKeys() {
+            renderKeySkeletons();
+            try {
+                const res = await fetch('/api/keys', { 
+                    credentials: 'include',
+                    headers: csrfHeader
+                });
+                if (res.status === 401) { window.location.href = '/login'; return; }
+                const data = await res.json();
+                
+                const list = document.getElementById('keyList');
+                
+                if (!data.keys || data.keys.length === 0) {
+                    list.innerHTML = '<div class="empty-state">You have no API keys yet. Generate one above to get started.</div>';
+                    return;
+                }
+
+                list.innerHTML = data.keys.map(k => {
+                    let statusClass = 'key-meta';
+                    let statusText = k.expires_at ? `Expires: ${new Date(k.expires_at).toLocaleDateString()}` : 'Never expires';
+                    
+                    if (k.expires_at) {
+                        const daysLeft = Math.ceil((new Date(k.expires_at) - new Date()) / (1000 * 60 * 60 * 24));
+                        if (daysLeft < 0) {
+                            statusText = '🔴 EXPIRED';
+                            statusClass = 'key-meta expired';
+                        } else if (daysLeft <= 7) {
+                            statusText = `⚠️ Expires in ${daysLeft} days`;
+                            statusClass = 'key-meta warning';
+                        }
+                    }
+
+                    const lastUsed = k.last_used_at ? `Last used: ${new Date(k.last_used_at).toLocaleDateString()}` : 'Never used';
+
+                    return `
+                        <div class="key-item">
+                            <div class="key-info">
+                                <span class="key-prefix">${esc(k.key_prefix)}••••••••••••</span>
+                                <span class="${statusClass}">${esc(k.key_name)} | ${statusText} | ${lastUsed}</span>
+                            </div>
+                            <button class="btn-danger" data-id="${k.id}" data-name="${esc(k.key_name)}" onclick="revokeKey(this.dataset.id, this.dataset.name)">Revoke</button>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Load keys error:', err);
+                document.getElementById('keyList').innerHTML = '<div class="empty-state">Failed to load keys. Please refresh.</div>';
+            }
+        }
+
+        async function generateKey() {
+            const btn = document.getElementById('genBtn');
+            const nameInput = document.getElementById('keyName');
+            const name = nameInput.value.trim() || 'Default Key';
+            const days = document.getElementById('keyDays').value;
+
+            if (name.length > 50) {
+                return showToast('Key name must be 50 characters or less.');
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = 'Generating...';
+
+            try {
+                const res = await fetch('/api/keys', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', ...csrfHeader },
+                    body: JSON.stringify({ name, days })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    latestKey = data.key;
+                    document.getElementById('newKeyValue').textContent = data.key;
+                    document.getElementById('newKeyContainer').classList.add('active');
+                    nameInput.value = '';
+                    
+                    document.getElementById('newKeyContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    
+                    loadKeys();
+                } else {
+                    showToast(data.error || 'Failed to generate key');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Server error. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg> Generate Key';
+            }
+        }
+
+        async function revokeKey(id, name) {
+            if (!confirm(`Are you sure you want to revoke "${name}"? Any scripts using this key will immediately stop working.`)) return;
+            
+            try {
+                const res = await fetch(`/api/keys/${id}`, { 
+                    method: 'DELETE',
+                    headers: csrfHeader
+                });
+                if (res.ok) {
+                    showToast('Key revoked successfully.');
+                    loadKeys();
+                } else {
+                    const data = await res.json().catch(()=>({}));
+                    showToast(data.error || 'Failed to revoke key.');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Server error. Please try again.');
+            }
+        }
+
+        loadKeys();
+
+        document.querySelectorAll('a[href="/playground"]').forEach(link => {
+            link.addEventListener('click', () => sessionStorage.setItem('llmduniya-resume-chat', '1'));
+        });
+    </script>
+</body>
+</html>

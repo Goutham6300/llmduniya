@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SIEM | LLMDuniya Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a0a; --surface: #111111; --surface-2: #18181b; --border: #27272a;
+      --text: #f5f5f5; --text-2: #a1a1aa; --text-3: #71717a;
+      --good: #22c55e; --warn: #f59e0b; --bad: #ef4444; --info: #3b82f6; --sev-high: #ef4444; --sev-med: #f59e0b; --sev-low: #3b82f6;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 1rem; }
+    h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
+    h1 span { color: var(--text-3); font-weight: 400; margin-left: 0.5rem; font-size: 1rem; }
+    .controls { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 0.5rem; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .status-text { color: var(--text-2); font-size: 0.875rem; }
+    button { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.875rem; font-weight: 500; transition: all 0.15s; }
+    button:hover { background: var(--border); }
+    button.primary { background: var(--info); border-color: var(--info); color: white; }
+    button.primary:hover { background: #2563eb; }
+    button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.1); }
+    button.mini { padding: 0.3rem 0.6rem; font-size: 0.75rem; }
+    input, select { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 0.75rem; border-radius: 8px; font: inherit; font-size: 0.85rem; }
+
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .stat-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); font-weight: 600; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 1.9rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+    .stat-value.bad { color: var(--bad); } .stat-value.warn { color: var(--warn); } .stat-value.good { color: var(--good); } .stat-value.info { color: var(--info); }
+    .stat-sub { font-size: 0.75rem; color: var(--text-3); margin-top: 0.35rem; }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; gap: 1rem; flex-wrap: wrap; }
+    .section-title { font-size: 1.05rem; font-weight: 600; }
+    .section-meta { font-size: 0.8rem; color: var(--text-3); }
+    .empty { text-align: center; padding: 2.5rem 1rem; color: var(--text-3); font-size: 0.9rem; }
+    .error-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--bad); color: #fecaca; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 0.875rem; }
+
+    .bar-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.6rem; font-size: 0.85rem; }
+    .bar-label { width: 150px; color: var(--text-2); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--info); border-radius: 4px; }
+    .bar-count { width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 0.8rem; }
+
+    .timeline { display: flex; align-items: flex-end; gap: 2px; height: 80px; padding-top: 0.5rem; }
+    .timeline-bar { flex: 1; background: var(--info); border-radius: 2px 2px 0 0; min-height: 2px; opacity: 0.85; transition: opacity 0.15s; }
+    .timeline-bar:hover { opacity: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { text-align: left; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); font-weight: 600; padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
+    td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+    .pill { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; }
+    .pill.high { background: rgba(239,68,68,0.15); color: var(--sev-high); }
+    .pill.medium { background: rgba(245,158,11,0.15); color: var(--sev-med); }
+    .pill.low { background: rgba(59,130,246,0.15); color: var(--sev-low); }
+    .detail-cell { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+    .truncate { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: bottom; }
+
+    .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--text-3); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 0.5rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .block-form { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>SIEM <span>security monitoring</span></h1>
+        <div style="margin-top: 0.5rem;">
+          <span class="status-dot" id="statusDot"></span>
+          <span class="status-text" id="statusText">Connecting…</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button onclick="refresh()">Refresh</button>
+        <button class="primary" onclick="toggleAuto()" id="autoBtn">Auto: ON</button>
+      </div>
+    </header>
+
+    <div id="errorBox" class="error-banner" style="display: none;"></div>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="grid2">
+      <div class="section">
+        <div class="section-header"><div class="section-title">Events — last 24h</div><div class="section-meta" id="timelineMeta"></div></div>
+        <div class="timeline" id="timeline"></div>
+      </div>
+      <div class="section">
+        <div class="section-header"><div class="section-title">By severity (24h)</div></div>
+        <div id="bySeverity"></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="section">
+        <div class="section-header"><div class="section-title">Attack types (24h)</div></div>
+        <div id="byType"></div>
+      </div>
+      <div class="section">
+        <div class="section-header"><div class="section-title">Top offending IPs (24h)</div></div>
+        <div id="topIps"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Active IP blocks</div>
+        <div class="block-form">
+          <input id="blockIpInput" placeholder="IP address" style="width: 160px;" />
+          <input id="blockReasonInput" placeholder="reason (optional)" style="width: 200px;" />
+          <label style="font-size:0.8rem;color:var(--text-2);display:flex;align-items:center;gap:0.35rem;">
+            <input type="checkbox" id="blockPermanent" style="width:auto;"> permanent
+          </label>
+          <button class="danger" onclick="manualBlock()">Block IP</button>
+        </div>
+      </div>
+      <div id="activeBlocks"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header">
+        <div class="section-title">Security event log</div>
+        <div style="display:flex;gap:0.5rem;">
+          <select id="sevFilter" onchange="loadEvents()">
+            <option value="">All severities</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div id="events"></div>
+    </div>
+  </div>
+
+  <script>
+    let autoRefresh = true;
+    let refreshTimer = null;
+
+    const ADMIN_PATH = window.location.pathname.replace(/\/siem$/, '');
+    const api = (p) => ADMIN_PATH + '/api/siem' + p;
+
+    function setStatus(ok, text) {
+      document.getElementById('statusDot').style.background = ok ? 'var(--good)' : 'var(--bad)';
+      document.getElementById('statusText').textContent = text;
+    }
+    function showError(msg) {
+      const b = document.getElementById('errorBox'); b.textContent = msg; b.style.display = 'block';
+    }
+    function hideError() { document.getElementById('errorBox').style.display = 'none'; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+    function fmtTime(ts) { try { return new Date(ts).toLocaleString('en-IN', { hour12: false }); } catch (e) { return ts; } }
+    function sevClass(s) { return ['high','medium','low'].includes(s) ? s : 'low'; }
+
+    async function fetchJSON(url, opts) {
+      const res = await fetch(url, { credentials: 'include', ...(opts || {}) });
+      if (res.status === 401) { setStatus(false, 'Not authenticated — redirecting'); setTimeout(() => window.location.href = '/login', 1200); throw new Error('auth'); }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+
+    function renderSummary(data) {
+      const s = data.summary || {};
+      const cards = [
+        { label: 'Active IP blocks', value: s.active_blocks || 0, sub: 'currently denied', cls: (s.active_blocks > 0 ? 'bad' : 'good') },
+        { label: 'Events (24h)', value: s.events_24h || 0, sub: `${s.events_1h || 0} in last hour`, cls: 'info' },
+        { label: 'High severity (24h)', value: s.high_24h || 0, sub: 'attack attempts', cls: (s.high_24h > 0 ? 'bad' : 'good') },
+        { label: 'Blocked prompts', value: s.blocked_prompts || 0, sub: `${s.blocked_prompts_24h || 0} in 24h`, cls: 'warn' },
+        { label: 'Distinct IPs (24h)', value: s.distinct_ips_24h || 0, sub: 'sources of events', cls: 'info' },
+        { label: 'Total events', value: s.total_events || 0, sub: 'all time', cls: '' },
+      ];
+      document.getElementById('summary').innerHTML = cards.map(c => `
+        <div class="stat-card">
+          <div class="stat-label">${c.label}</div>
+          <div class="stat-value ${c.cls}">${c.value}</div>
+          <div class="stat-sub">${esc(c.sub)}</div>
+        </div>`).join('');
+    }
+
+    function renderTimeline(rows) {
+      const el = document.getElementById('timeline');
+      const meta = document.getElementById('timelineMeta');
+      if (!rows || !rows.length) { el.innerHTML = '<div class="empty" style="width:100%">No events in the last 24 hours</div>'; meta.textContent = ''; return; }
+      const max = Math.max(...rows.map(r => r.count)) || 1;
+      el.innerHTML = rows.map(r => {
+        const h = Math.max(2, Math.round((r.count / max) * 76));
+        return `<div class="timeline-bar" style="height:${h}px" title="${esc(r.bucket)}: ${r.count}"></div>`;
+      }).join('');
+      const total = rows.reduce((a, r) => a + r.count, 0);
+      meta.textContent = `${total} events across ${rows.length} hour-buckets`;
+    }
+
+    function renderBySeverity(rows) {
+      const el = document.getElementById('bySeverity');
+      const order = ['high', 'medium', 'low'];
+      const map = {}; (rows || []).forEach(r => map[r.severity] = r.count);
+      const total = order.reduce((a, s) => a + (map[s] || 0), 0);
+      if (!total) { el.innerHTML = '<div class="empty">No events in the last 24 hours</div>'; return; }
+      el.innerHTML = order.map(s => {
+        const c = map[s] || 0;
+        const pct = total ? Math.round((c / total) * 100) : 0;
+        const color = s === 'high' ? 'var(--sev-high)' : s === 'medium' ? 'var(--sev-med)' : 'var(--sev-low)';
+        return `<div class="bar-row">
+          <span class="pill ${s}">${s}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${color}"></div></div>
+          <span class="bar-count">${c}</span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderByType(rows) {
+      const el = document.getElementById('byType');
+      if (!rows || !rows.length) { el.innerHTML = '<div class="empty">No events in the last 24 hours</div>'; return; }
+      const max = Math.max(...rows.map(r => r.count)) || 1;
+      el.innerHTML = rows.map(r => `
+        <div class="bar-row">
+          <span class="bar-label" title="${esc(r.event_type)}">${esc(r.event_type)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round((r.count/max)*100)}%"></div></div>
+          <span class="bar-count">${r.count}</span>
+        </div>`).join('');
+    }
+
+    function renderTopIps(rows) {
+      const el = document.getElementById('topIps');
+      if (!rows || !rows.length) { el.innerHTML = '<div class="empty">No IP activity in the last 24 hours</div>'; return; }
+      el.innerHTML = `<table><thead><tr><th>IP</th><th>Events</th><th>Max severity</th></tr></thead><tbody>` +
+        rows.map(r => `<tr>
+          <td class="mono">${esc(r.ip)}</td>
+          <td>${r.count}</td>
+          <td><span class="pill ${sevClass(r.max_severity)}">${esc(r.max_severity)}</span></td>
+        </tr>`).join('') + `</tbody></table>`;
+    }
+
+    function renderActiveBlocks(blocks) {
+      const el = document.getElementById('activeBlocks');
+      if (!blocks || !blocks.length) { el.innerHTML = '<div class="empty">No active IP blocks</div>'; return; }
+      el.innerHTML = `<table><thead><tr><th>IP</th><th>Type</th><th>Severity</th><th>Hits</th><th>Expires</th><th></th></tr></thead><tbody>` +
+        blocks.map(b => {
+          const expires = b.until ? fmtTime(b.until) : 'never (permanent)';
+          return `<tr>
+            <td class="mono">${esc(b.ip)}</td>
+            <td>${esc(b.type || '')}</td>
+            <td><span class="pill ${sevClass(b.severity)}">${esc(b.severity || 'high')}</span></td>
+            <td>${b.hits || 1}</td>
+            <td class="mono">${esc(expires)}</td>
+            <td><button class="mini" onclick="unblock('${esc(b.ip)}')">Unblock</button></td>
+          </tr>`;
+        }).join('') + `</tbody></table>`;
+    }
+
+    async function loadEvents() {
+      const sev = document.getElementById('sevFilter').value;
+      const url = api('/events') + '?limit=100' + (sev ? '&severity=' + encodeURIComponent(sev) : '');
+      try {
+        const data = await fetchJSON(url);
+        const el = document.getElementById('events');
+        if (!data.events || !data.events.length) { el.innerHTML = '<div class="empty">No security events recorded yet.</div>'; return; }
+        el.innerHTML = `<table><thead><tr><th>Time</th><th>Severity</th><th>Type</th><th>IP</th><th>Path</th><th>Detail</th></tr></thead><tbody>` +
+          data.events.map(e => `<tr>
+            <td class="mono">${esc(fmtTime(e.created_at))}</td>
+            <td><span class="pill ${sevClass(e.severity)}">${esc(e.severity)}</span></td>
+            <td class="mono">${esc(e.event_type)}</td>
+            <td class="mono"><span class="truncate">${esc(e.ip || '—')}</span></td>
+            <td class="mono">${esc(e.path || '—')}</td>
+            <td class="detail-cell" title="${esc(e.detail || '')}">${esc(e.detail || '')}</td>
+          </tr>`).join('') + `</tbody></table>
+          <div class="section-meta" style="margin-top:0.75rem;">Showing ${data.events.length} of ${data.total} events</div>`;
+      } catch (err) {
+        if (err.message !== 'auth') showError('Failed to load events: ' + err.message);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const data = await fetchJSON(api('/overview'));
+        hideError();
+        setStatus(true, 'Live · auto-refresh ' + (autoRefresh ? 'on' : 'off'));
+        renderSummary(data);
+        renderTimeline(data.timeline);
+        renderBySeverity(data.bySeverity);
+        renderByType(data.byType);
+        renderTopIps(data.topIps);
+        renderActiveBlocks(data.activeBlocks);
+      } catch (err) {
+        if (err.message !== 'auth') { setStatus(false, 'Error'); showError('Failed to load overview: ' + err.message); }
+      }
+    }
+
+    async function manualBlock() {
+      const ip = document.getElementById('blockIpInput').value.trim();
+      if (!ip) return;
+      const permanent = document.getElementById('blockPermanent').checked;
+      const reason = document.getElementById('blockReasonInput').value.trim();
+      try {
+        await fetchJSON(api('/block'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ ip, reason, permanent })
+        });
+        document.getElementById('blockIpInput').value = '';
+        document.getElementById('blockReasonInput').value = '';
+        document.getElementById('blockPermanent').checked = false;
+        refresh();
+      } catch (err) { showError('Block failed: ' + err.message); }
+    }
+
+    async function unblock(ip) {
+      if (!confirm('Unblock ' + ip + '?')) return;
+      try {
+        await fetchJSON(api('/block/' + encodeURIComponent(ip)), { method: 'DELETE', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        refresh();
+      } catch (err) { showError('Unblock failed: ' + err.message); }
+    }
+
+    function toggleAuto() {
+      autoRefresh = !autoRefresh;
+      document.getElementById('autoBtn').textContent = 'Auto: ' + (autoRefresh ? 'ON' : 'OFF');
+      if (autoRefresh) refreshTimer = setInterval(() => { refresh(); loadEvents(); }, 5000);
+      else clearInterval(refreshTimer);
+    }
+
+    // Init
+    refresh();
+    loadEvents();
+    refreshTimer = setInterval(() => { refresh(); loadEvents(); }, 5000);
+  </script>
+</body>
+</html>

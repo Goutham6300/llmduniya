@@ -1,0 +1,1967 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agent Workspace | LLMDuniya</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/agent.css">
+  <link rel="stylesheet" href="/theme.css">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/editor/editor.main.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  
+  <style>
+    /* --- MOBILE STYLES --- */
+    @media (max-width: 900px) {
+      body { overflow: hidden; }
+      .agent-main { 
+        flex-direction: column; 
+        overflow-y: auto; 
+        height: calc(100vh - 56px - 80px); 
+        padding-bottom: 0; 
+      }
+      
+      .sidebar, .workspace { 
+        display: none; 
+        width: 100% !important; 
+        height: 100%; 
+      }
+      .sidebar.mobile-active, .workspace.mobile-active { display: flex; }
+      .sidebar-resizer, .dock-resizer { display: none; }
+      
+      /* Hide the editor completely on mobile, only show the dock */
+      .workspace .editor-head { display: none !important; }
+      .workspace .editor-area { display: none !important; }
+      .workspace .diff-actions { display: none !important; }
+      .workspace .dock { height: 100%; flex: 1; border-top: none; }
+      
+      /* Mobile Bottom Nav */
+      .mobile-nav {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        z-index: 100;
+      }
+      .mobile-nav button {
+        flex: 1;
+        background: transparent;
+        border: none;
+        color: var(--text-3);
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+      }
+      .mobile-nav button.active { color: var(--info); }
+      .mobile-nav button svg { width: 20px; height: 20px; }
+      
+      /* Move prompt-bar outside of dock for mobile: Fixed above nav */
+      .prompt-bar { 
+        position: fixed; 
+        bottom: 56px; 
+        left: 0; 
+        right: 0; 
+        background: var(--surface); 
+        border-top: 1px solid var(--border); 
+        padding: 0.5rem 1rem; 
+        z-index: 99; 
+        height: 80px;
+      }
+      .prompt-bar textarea { height: 100%; min-height: 44px; max-height: 60px; }
+      .prompt-bar .run-btn { height: 44px; padding: 0 1rem; }
+      
+      /* Security bar */
+      .security-bar { 
+        position: fixed; 
+        bottom: 136px; 
+        left: 0; 
+        right: 0; 
+        background: var(--surface); 
+        border-top: 1px solid var(--border); 
+        padding: 0.4rem 1rem; 
+        z-index: 99;
+        display: flex;
+        gap: 0.5rem;
+      }
+      .security-toggle { font-size: 0.7rem; padding: 0.2rem 0.4rem; }
+      .security-hint { display: none; }
+    }
+
+    /* Hide mobile nav on desktop */
+    @media (min-width: 901px) {
+      .mobile-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="agent-topbar topbar">
+    <h1><span class="dot"></span> Agent Workspace</h1>
+    <div class="topbar-spacer"></div>
+    <select id="modelSelect" class="model-pick" title="Model used by the agent">
+      <optgroup label="OpenAI">
+        <option value="gpt-6-astra">GPT-6 Astra</option>
+        <option value="gpt-6.1-sol">GPT-6.1 Sol</option>
+        <option value="gpt-6-luna">GPT-6 Luna</option>
+        <option value="gpt-4o">GPT-4o</option>
+        <option value="gpt-4o-mini">GPT-4o Mini</option>
+      </optgroup>
+      <optgroup label="Anthropic">
+        <option value="claude-sonnet-5.5">Claude Sonnet 5.5</option>
+        <option value="claude-haiku-5.5">Claude Haiku 5.5</option>
+        <option value="claude-opus-5.5">Claude Opus 5.5</option>
+      </optgroup>
+      <optgroup label="DeepSeek">
+        <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+        <option value="deepseek-flash" selected>DeepSeek Flash</option>
+      </optgroup>
+      <optgroup label="Grok">
+        <option value="grok-4.7">Grok 4.7</option>
+        <option value="grok-4.3">Grok 4.3</option>
+        <option value="grok-build">Grok Build</option>
+      </optgroup>
+      <optgroup label="Gemini">
+        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+        <option value="gemini-3.1-pro">Gemini 3.1 Pro</option>
+      </optgroup>
+      <optgroup label="Local">
+        <option value="local-qwen">Local Qwen 2.5 (Free)</option>
+      </optgroup>
+    </select>
+    <nav class="agent-nav" aria-label="App">
+      <a href="/agent" class="active">Agent Workspace</a>
+      <a href="/usage">Usage</a>
+      <a href="/pricing">Pricing</a>
+    </nav>
+    <a href="/playground" class="topbar-btn back">
+      <span class="back-full">Back to Playground</span>
+      <span class="back-short">Back</span>
+    </a>
+  </div>
+
+  <div class="agent-main">
+    <!-- Sidebar -->
+    <aside class="sidebar mobile-active" id="sidebar">
+      <div class="project-bar">
+        <label for="projectSelect">Project</label>
+        <div class="project-row">
+          <select id="projectSelect" class="project-select" title="Active project"><option value="">Loading…</option></select>
+          <button class="project-btn new" id="newProjectBtn" title="Create a new project">+</button>
+          <button class="project-btn del" id="delProjectBtn" title="Delete current project">&times;</button>
+        </div>
+      </div>
+      <div class="sidebar-head">
+        <span>Project Files</span>
+      </div>
+      <div class="side-tools" role="toolbar" aria-label="Project files">
+        <button class="tool-btn files" id="uploadBtn" title="Upload files" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+          <span>Files</span>
+        </button>
+        <button class="tool-btn folder" id="uploadFolderBtn" title="Upload a folder, keeping its paths" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg>
+          <span>Folder</span>
+        </button>
+        <button class="tool-btn download" id="downloadFolderBtn" title="Download the whole project as a zip" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download</span>
+        </button>
+        <button class="tool-btn git" id="gitPushBtn" title="Push this project to a Git remote" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M6 8.2v7.6M8.1 6.8c2.4 0 6.2.6 7.6 3.4M8.2 17.4c2.2.2 6.2-.2 7.6-3.2"/></svg>
+          <span>Git</span>
+        </button>
+        <button class="tool-btn danger icon-only" id="clearFiles" title="Remove all files in this project" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+        </button>
+      </div>
+      <div id="dropZone">
+        <strong>Drop files or a folder</strong>
+        <span>Paths stay intact. Download and Git use the whole project.</span>
+      </div>
+      <input type="file" id="fileInput" multiple hidden>
+      <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+      <div class="file-list" id="fileList">
+        <div class="no-project-note">Select or create a project to begin.</div>
+      </div>
+    </aside>
+    <div class="sidebar-resizer" id="sidebarResizer"></div>
+
+    <!-- Workspace (Editor hidden on mobile via CSS) -->
+    <section class="workspace" id="workspace">
+      <div class="editor-head">
+        <span class="current-file" id="currentFile">No file selected</span>
+        <span class="spacer"></span>
+        <button id="diffBtn" title="Show changed lines from the last agent run" style="display:none;">View diff</button>
+        <button id="downloadBtn" title="Download this file to your machine" disabled>Download</button>
+        <button id="saveBtn" title="Save edits to workspace" disabled>Save</button>
+      </div>
+      <div class="editor-area" id="editorArea">
+        <div class="editor-placeholder" id="editorPlaceholder">Select a file from the sidebar to read and edit it.</div>
+        <div class="editor-wrap" id="editorWrap">
+          <div id="monacoHost"></div>
+        </div>
+      </div>
+      <div class="diff-actions" id="diffActions" hidden>
+        <button type="button" class="accept-btn" id="acceptBtn">Accept Changes</button>
+        <button type="button" class="reject-btn" id="rejectBtn">Reject</button>
+      </div>
+
+      <div class="dock-resizer" id="dockResizer"></div>
+      <div class="dock" id="dock">
+        <div class="dock-header">
+          <div class="dock-tabs">
+            <button class="dock-tab active" data-pane="response">🤖 Response</button>
+            <button class="dock-tab" data-pane="console">⬛ Console <span class="tab-badge" id="consoleBadge">0</span></button>
+          </div>
+          <div class="dock-meta">
+            <span class="dock-status-pill" id="dockStatus"><span class="status-dot"></span> Ready</span>
+            <button class="dock-tool-btn" id="historyBtn" type="button" title="Previous agent responses for this project">History</button>
+            <button class="dock-tool-btn" id="clearConsoleBtn" title="Clear console">Clear</button>
+          </div>
+        </div>
+        <div class="dock-panes">
+          <div class="dock-pane active" id="responsePane">
+            <div class="response-body" id="responseBody">
+              <div class="history-panel" id="historyPanel" hidden></div>
+              <div class="response-placeholder">
+                <div class="ph-icon">🤖</div>
+                <div class="ph-title">Agent Response</div>
+                <div class="ph-text">Run the agent and the formatted response will appear here.</div>
+              </div>
+            </div>
+          </div>
+          <div class="dock-pane" id="consolePane">
+            <div class="console-wrapper">
+              <div id="contextHint" style="padding:0.45rem 1.25rem;font-size:0.72rem;color:var(--text-3);border-bottom:1px solid var(--border);background:var(--surface);"></div>
+              <div class="console" id="console"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Shared Prompt Bar (moved OUTSIDE the workspace so it works on all tabs) -->
+  <div class="security-bar" style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+    <button type="button" class="security-toggle" id="securityToggle" aria-pressed="false" title="Run automated scanners (bandit / npm audit) and return a vulnerability report">
+      <span class="sec-label">🛡️ Security Audit Mode</span>
+      <span class="sec-switch"><span class="sec-knob"></span></span>
+    </button>
+    <button type="button" class="security-toggle osint" id="osintToggle" aria-pressed="false" title="Investigate a domain, IP, or target using OSINT tools (whois, dig, nmap)">
+      <span class="sec-label">🕵️ OSINT Mode</span>
+      <span class="sec-switch"><span class="sec-knob"></span></span>
+    </button>
+    <span class="security-hint" id="securityHint"></span>
+  </div>
+  <div class="prompt-bar">
+    <textarea id="promptInput" placeholder="Describe the task for the agent… (e.g. 'add a /api/health route to server.js' or 'investigate example.com')" rows="1"></textarea>
+    <button class="run-btn" id="runBtn">
+      <span class="spin"></span>
+      <span class="label">Run Agent</span>
+    </button>
+  </div>
+
+  <!-- Mobile Bottom Navigation (Editor removed) -->
+  <nav class="mobile-nav">
+    <button class="mobile-nav-btn active" data-target="sidebar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18M3 15h18"/></svg>
+      Files
+    </button>
+    <button class="mobile-nav-btn" data-target="consoleTab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      Console
+    </button>
+  </nav>
+
+  <div class="git-modal" id="gitModal" hidden>
+    <form class="git-panel" id="gitForm">
+      <div class="git-head">
+        <strong>Push project to Git</strong>
+        <button type="button" class="git-close" id="gitClose" aria-label="Close">&times;</button>
+      </div>
+      <p class="git-note">Pushes this project’s files to an https remote. The token is used once and is not stored.</p>
+      <label>Remote URL<input id="gitRemote" type="url" required placeholder="https://gitlab.com/group/project.git" autocomplete="off"></label>
+      <div class="git-row">
+        <label>Branch<input id="gitBranch" type="text" value="main" required autocomplete="off"></label>
+        <label>Username<input id="gitUser" type="text" required placeholder="oauth2" autocomplete="username"></label>
+      </div>
+      <label>Access token<input id="gitToken" type="password" required placeholder="Personal access token" autocomplete="current-password"></label>
+      <label>Commit message<input id="gitMessage" type="text" maxlength="200" placeholder="Update from LLMDuniya agent"></label>
+      <div class="git-actions">
+        <button type="submit" class="run-btn" id="gitSubmit"><span class="label">Push</span></button>
+      </div>
+    </form>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const API = {
+      projectList:   '/api/project/list',
+      projectCreate: '/api/project/create',
+      code:          '/api/agent/code',
+      save:          '/api/agent/save',
+      approve:       '/api/agent/approve'
+    };
+    const P = {
+      files:        (id) => `/api/project/${encodeURIComponent(id)}/files`,
+      fileContent:  (id, path) => `/api/project/${encodeURIComponent(id)}/file-content?path=${encodeURIComponent(path)}`,
+      upload:       (id) => `/api/project/${encodeURIComponent(id)}/upload`,
+      uploadPart:   (id) => `/api/project/${encodeURIComponent(id)}/upload-part`,
+      deleteFiles:  (id, path) => `/api/project/${encodeURIComponent(id)}/files${path ? '?path=' + encodeURIComponent(path) : ''}`,
+      deleteFolder: (id, folder) => `/api/project/${encodeURIComponent(id)}/files?folder=${encodeURIComponent(folder)}`,
+      gitPush:      (id) => `/api/project/${encodeURIComponent(id)}/git-push`,
+      project:      (id) => `/api/project/${encodeURIComponent(id)}`
+    };
+
+    const els = {
+      modelSelect: document.getElementById('modelSelect'),
+      projectSelect: document.getElementById('projectSelect'),
+      newProjectBtn: document.getElementById('newProjectBtn'),
+      delProjectBtn: document.getElementById('delProjectBtn'),
+      fileList: document.getElementById('fileList'),
+      uploadBtn: document.getElementById('uploadBtn'),
+      uploadFolderBtn: document.getElementById('uploadFolderBtn'),
+      downloadFolderBtn: document.getElementById('downloadFolderBtn'),
+      gitPushBtn: document.getElementById('gitPushBtn'),
+      folderInput: document.getElementById('folderInput'),
+      clearFiles: document.getElementById('clearFiles'),
+      dropZone: document.getElementById('dropZone'),
+      fileInput: document.getElementById('fileInput'),
+      currentFile: document.getElementById('currentFile'),
+      saveBtn: document.getElementById('saveBtn'),
+      downloadBtn: document.getElementById('downloadBtn'),
+      diffBtn: document.getElementById('diffBtn'),
+      monacoHost: document.getElementById('monacoHost'),
+      editorPlaceholder: document.getElementById('editorPlaceholder'),
+      editorWrap: document.getElementById('editorWrap'),
+      diffActions: document.getElementById('diffActions'),
+      acceptBtn: document.getElementById('acceptBtn'),
+      rejectBtn: document.getElementById('rejectBtn'),
+      promptInput: document.getElementById('promptInput'),
+      runBtn: document.getElementById('runBtn'),
+      console: document.getElementById('console'),
+      securityToggle: document.getElementById('securityToggle'),
+      osintToggle: document.getElementById('osintToggle'),
+      securityHint: document.getElementById('securityHint'),
+      sidebar: document.getElementById('sidebar'),
+      workspace: document.getElementById('workspace'),
+      toast: document.getElementById('toast'),
+      dock: document.getElementById('dock'),
+      responseBody: document.getElementById('responseBody'),
+      historyBtn: document.getElementById('historyBtn'),
+      historyPanel: document.getElementById('historyPanel'),
+      consoleBadge: document.getElementById('consoleBadge'),
+      dockStatus: document.getElementById('dockStatus'),
+      clearConsoleBtn: document.getElementById('clearConsoleBtn'),
+      mobileNavBtns: document.querySelectorAll('.mobile-nav-btn'),
+      gitModal: document.getElementById('gitModal'),
+      gitForm: document.getElementById('gitForm'),
+      gitClose: document.getElementById('gitClose'),
+      gitRemote: document.getElementById('gitRemote'),
+      gitBranch: document.getElementById('gitBranch'),
+      gitUser: document.getElementById('gitUser'),
+      gitToken: document.getElementById('gitToken'),
+      gitMessage: document.getElementById('gitMessage'),
+      gitSubmit: document.getElementById('gitSubmit')
+    };
+
+    const state = {
+      projects: [],
+      currentProject: null,
+      files: [],
+      collapsed: new Set(),
+      selected: new Set(),
+      currentPath: null,
+      dirty: false,
+      running: false,
+      originalContent: '',
+      diffs: {},
+      pending: new Set(),
+      pendingPath: null,
+      diffMode: false,
+      editor: null,
+      diffEditor: null,
+      securityMode: false,
+      osintMode: false
+    };
+
+    const monacoReady = new Promise((resolve, reject) => {
+      if (!window.require) return reject(new Error('Monaco loader missing'));
+      window.require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs' } });
+      window.require(['vs/editor/editor.main'], () => resolve(window.monaco), reject);
+    });
+    function monacoTheme() {
+      return document.documentElement.getAttribute('data-theme') === 'light' ? 'vs' : 'vs-dark';
+    }
+
+    // --- MOBILE NAV LOGIC ---
+    function setMobileView(target) {
+      els.mobileNavBtns.forEach(btn => btn.classList.toggle('active', btn.dataset.target === target));
+      if (target === 'sidebar') {
+        els.sidebar.classList.add('mobile-active');
+        els.workspace.classList.remove('mobile-active');
+      } else if (target === 'consoleTab') {
+        els.sidebar.classList.remove('mobile-active');
+        els.workspace.classList.add('mobile-active');
+        switchDockTab('console');
+      }
+    }
+    els.mobileNavBtns.forEach(btn => {
+      btn.addEventListener('click', () => setMobileView(btn.dataset.target));
+    });
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+    function toast(msg, kind) {
+      els.toast.textContent = msg;
+      els.toast.className = 'toast show ' + (kind || '');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { els.toast.className = 'toast ' + (kind || ''); }, 2200);
+    }
+    async function jfetch(url, opts) {
+      const method = String((opts && opts.method) || 'GET').toUpperCase();
+      const headers = Object.assign({}, (opts && opts.headers) || {});
+      if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !headers['X-Requested-With']) {
+        headers['X-Requested-With'] = 'XMLHttpRequest';
+      }
+      const res = await fetch(url, { credentials: 'include', ...(opts || {}), headers });
+      if (res.status === 401) { window.location.href = '/login'; throw new Error('Not authenticated'); }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    }
+    function log(text, cls) {
+      const line = document.createElement('div');
+      line.className = 'log-line ' + (cls || '');
+      line.textContent = text;
+      els.console.appendChild(line);
+      els.console.scrollTop = els.console.scrollHeight;
+      if (els.consoleBadge) {
+        const c = parseInt(els.consoleBadge.textContent || '0', 10) + 1;
+        els.consoleBadge.textContent = c;
+      }
+    }
+    function fmtSize(n) { return n >= 1024*1024 ? (n/1024/1024).toFixed(1)+'MB' : n >= 1024 ? Math.round(n/1024)+'K' : n+'B'; }
+
+    function fileExt(path) {
+      const base = String(path).split('/').pop();
+      if (!base.includes('.')) return '';
+      return base.split('.').pop().toLowerCase();
+    }
+    function fileIconSvg(path) {
+      const ext = fileExt(path);
+      if (ext === 'js' || ext === 'mjs' || ext === 'cjs' || ext === 'jsx') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#eab308"/><path d="M8 7v8.2c0 1.6-.6 2.2-1.8 2.2-.5 0-1-.1-1.4-.3l.3-1.5c.2.1.5.2.8.2.5 0 .7-.3.7-.9V7H8zm4.2 6.6c.3 1.6 1.5 2.3 3.3 2.3 1.4 0 2.5-.5 2.5-1.7 0-.9-.6-1.4-2.1-1.8l-.7-.2c-.8-.2-1.1-.4-1.1-.8 0-.5.5-.8 1.3-.8.8 0 1.4.3 1.7.9l1.5-.9c-.6-1.1-1.7-1.6-3.2-1.6-1.9 0-3.1.9-3.1 2.2 0 1.4 1 2 2.6 2.4l.7.2c.8.2 1 .5 1 .9 0 .5-.6.9-1.5.9-.9 0-1.7-.3-2.1-1.2l-1.8.9z" fill="#111827"/></svg>';
+      }
+      if (ext === 'html' || ext === 'htm') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#fb923c"/><path d="M7.2 8.2 3.8 12l3.4 3.8 1.2-1.1L6.2 12l2.2-2.7-1.2-1.1zm9.6 0-1.2 1.1L17.8 12l-2.2 2.7 1.2 1.1L20.2 12l-3.4-3.8zM13.4 6.5l-2.8 11 1.6.4 2.8-11-1.6-.4z" fill="#111827"/></svg>';
+      }
+      if (ext === 'css' || ext === 'scss' || ext === 'less') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#38bdf8"/><path d="M8 8h8l-.8 8.2L12 18.5l-3.2-2.3L8 8zm1.6 1.4-.2 2.2h5.4l.1-2.2H9.6zm.2 3.5-.3 2.5L12 16.7l2.5-1.3.2-2.5h-4.9z" fill="#0f172a"/></svg>';
+      }
+      if (ext === 'ts' || ext === 'tsx') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#38bdf8"/><path d="M5.8 10.2h4.4v1.3H8.6V18H7.2v-6.5H5.8v-1.3zm7.5 7.8c-1.7 0-2.8-.8-3.2-2l1.4-.7c.2.7.8 1.2 1.8 1.2.8 0 1.3-.4 1.3-1 0-.6-.4-.9-1.6-1.2-1.7-.4-2.7-1.1-2.7-2.6 0-1.5 1.2-2.6 3-2.6 1.6 0 2.7.7 3.1 1.9l-1.4.7c-.2-.6-.8-1-1.7-1-.7 0-1.2.3-1.2.9 0 .6.4.8 1.7 1.2 1.8.5 2.7 1.2 2.7 2.6 0 1.6-1.3 2.6-3.2 2.6z" fill="#0f172a"/></svg>';
+      }
+      if (ext === 'json' || ext === 'jsonc') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#f472b6"/><path d="M8 7.5c-1.3 0-2 .8-2 2.2v1.1c0 .6-.3 1-.9 1.2v.4c.6.2.9.6.9 1.2v1.1c0 1.4.7 2.2 2 2.2h.8V16h-.5c-.5 0-.7-.3-.7-.8v-1.4c0-.9.4-1.4 1.3-1.6v-.8c-.9-.2-1.3-.7-1.3-1.6V8.8c0-.5.2-.8.7-.8h.5V7.5H8zm8 0V8.5h.5c.5 0 .7.3.7.8v1.4c0 .9-.4 1.4-1.3 1.6v.8c.9.2 1.3.7 1.3 1.6v1.4c0 .5-.2.8-.7.8H16v1.5h.8c1.3 0 2-.8 2-2.2v-1.1c0-.6.3-1 .9-1.2v-.4c-.6-.2-.9-.6-.9-1.2V9.7c0-1.4-.7-2.2-2-2.2H16z" fill="#831843"/></svg>';
+      }
+      if (ext === 'py') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#4ade80"/><path d="M12.2 6c-3 0-2.8 1.3-2.8 1.3v1.9h2.9v.4H8.2S6 9.4 6 12.2s1.4 2.7 1.4 2.7h.9v-1.8s0-1.4 1.6-1.4h2.8s1.3.1 1.3-1.3V7.4S13.9 6 12.2 6zm-1.6 1.1a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4zM15.7 9.1h-.9v1.7s0 1.4-1.6 1.4h-2.8s-1.3 0-1.3 1.3v2.7s-.2 1.4 2.8 1.4 2.8-1.3 2.8-1.3v-1.9h-2.8v-.4h4.1s2.2.1 2.2-2.7-1.4-2.7-1.4-2.7zm-1.3 6.4a.7.7 0 1 1 0 1.4.7.7 0 0 1 0-1.4z" fill="#14532d"/></svg>';
+      }
+      if (ext === 'md' || ext === 'markdown') {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#94a3b8"/><path d="M6 8h2.2l1.8 3 1.8-3H14v8h-2v-4.6L10 15l-2-3.6V16H6V8zm9 4.2 2.2 2.3V8h2v8h-1.2L16 13.5 14.2 16H13v-.1l2-3.7z" fill="#0f172a"/></svg>';
+      }
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>';
+    }
+    function filePathMarkup(path) {
+      const parts = String(path).split('/');
+      const name = parts.pop();
+      const dir = parts.join('/');
+      const ext = fileExt(path);
+      const iconCls = ext ? `ext-${esc(ext)}` : 'ext-none';
+      return `<span class="ficon ${iconCls}">${fileIconSvg(path)}</span>
+        <span class="fpath">
+          ${dir ? `<span class="fdir" title="${esc(dir)}">${esc(dir)}</span>` : ''}
+          <span class="fname" title="${esc(path)}">${esc(name)}</span>
+        </span>`;
+    }
+
+    const LANG_BY_EXT = {
+      js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+      ts: 'typescript', tsx: 'typescript',
+      html: 'html', htm: 'html', xml: 'xml', svg: 'xml',
+      css: 'css', scss: 'scss', less: 'less',
+      json: 'json', jsonc: 'json',
+      py: 'python', rb: 'ruby', go: 'go', rs: 'rust', java: 'java',
+      c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', hpp: 'cpp', cs: 'csharp',
+      php: 'php', sh: 'shell', bash: 'shell', zsh: 'shell',
+      yml: 'yaml', yaml: 'yaml', toml: 'ini', ini: 'ini',
+      md: 'markdown', markdown: 'markdown', sql: 'sql', kt: 'kotlin', swift: 'swift'
+    };
+    function langForPath(path) {
+      if (!path) return 'plaintext';
+      const ext = String(path).split('.').pop().toLowerCase();
+      return LANG_BY_EXT[ext] || 'plaintext';
+    }
+    function editorValue() {
+      if (state.diffEditor) {
+        const model = state.diffEditor.getModel();
+        return model && model.modified ? model.modified.getValue() : '';
+      }
+      const path = state.currentPath;
+      if (path && state.diffs && state.diffs[path] && state.diffs[path].after != null) {
+        if (state.editor) {
+          const val = state.editor.getValue();
+          if (val === state.diffs[path].before) return state.diffs[path].after;
+          return val;
+        }
+        return state.diffs[path].after;
+      }
+      if (state.editor) return state.editor.getValue();
+      return state.originalContent || '';
+    }
+    function disposeMonacoViews() {
+      if (state.diffEditor) { state.diffEditor.dispose(); state.diffEditor = null; }
+      if (state.editor) { state.editor.dispose(); state.editor = null; }
+      els.monacoHost.innerHTML = '';
+    }
+    async function showCodeEditor(path, content) {
+      const monaco = await monacoReady;
+      disposeMonacoViews();
+      state.diffMode = false;
+      els.diffActions.hidden = true;
+      els.editorPlaceholder.style.display = 'none';
+      els.editorWrap.classList.add('active');
+      state.editor = monaco.editor.create(els.monacoHost, {
+        value: content == null ? '' : content,
+        language: langForPath(path),
+        theme: monacoTheme(),
+        automaticLayout: true,
+        minimap: { enabled: false },
+        fontSize: 13,
+        fontFamily: "JetBrains Mono, ui-monospace, monospace",
+        scrollBeyondLastLine: false
+      });
+      const model = state.editor.getModel();
+      if (model) monaco.editor.setModelLanguage(model, langForPath(path));
+      state.editor.onDidChangeModelContent(() => {
+        state.dirty = state.editor.getValue() !== state.originalContent;
+        els.saveBtn.disabled = !state.dirty || state.diffMode;
+      });
+    }
+    async function showDiffEditor(path, before, after) {
+      const monaco = await monacoReady;
+      disposeMonacoViews();
+      state.diffMode = true;
+      state.pendingPath = path;
+      els.editorPlaceholder.style.display = 'none';
+      els.editorWrap.classList.add('active');
+      els.diffActions.hidden = !state.pending.has(path);
+      els.saveBtn.disabled = true;
+      state.diffEditor = monaco.editor.createDiffEditor(els.monacoHost, {
+        theme: monacoTheme(),
+        automaticLayout: true,
+        readOnly: true,
+        originalEditable: false,
+        renderSideBySide: true,
+        minimap: { enabled: false },
+        fontSize: 13,
+        fontFamily: "JetBrains Mono, ui-monospace, monospace"
+      });
+      const lang = langForPath(path);
+      const original = monaco.editor.createModel(before == null ? '' : before, lang);
+      const modified = monaco.editor.createModel(after == null ? '' : after, lang);
+      monaco.editor.setModelLanguage(original, lang);
+      monaco.editor.setModelLanguage(modified, lang);
+      state.diffEditor.setModel({ original, modified });
+    }
+    function syncDiffButton() {
+      const has = !!(state.currentPath && state.diffs[state.currentPath]);
+      els.diffBtn.style.display = has ? 'inline-block' : 'none';
+      els.diffBtn.textContent = state.diffMode ? 'Hide diff' : 'View diff';
+      els.diffBtn.classList.toggle('primary', state.diffMode);
+    }
+    async function setDiffOpen(open) {
+      const path = state.currentPath;
+      const d = path && state.diffs[path];
+      if (open) {
+        if (!d) return;
+        await showDiffEditor(path, d.before, d.after);
+      } else if (state.diffMode) {
+        const contentToShow = d && d.after != null ? d.after : state.originalContent;
+        await showCodeEditor(path, contentToShow);
+      }
+      syncDiffButton();
+    }
+    els.diffBtn.addEventListener('click', () => setDiffOpen(!state.diffMode));
+    window.addEventListener('themechange', () => {
+      if (!window.monaco) return;
+      window.monaco.editor.setTheme(monacoTheme());
+    });
+
+    async function loadProjects() {
+      try {
+        const data = await jfetch(API.projectList);
+        state.projects = Array.isArray(data.projects) ? data.projects : [];
+        renderProjectSelect();
+      } catch (err) {
+        els.projectSelect.innerHTML = '<option value="">(failed to load)</option>';
+      }
+    }
+
+    function renderProjectSelect() {
+      const sel = els.projectSelect;
+      if (!state.projects.length) {
+        sel.innerHTML = '<option value="">No projects yet</option>';
+        state.currentProject = null;
+        onProjectChanged();
+        return;
+      }
+      if (!state.currentProject || !state.projects.some(p => p.id === state.currentProject)) {
+        state.currentProject = state.projects[0].id;
+      }
+      sel.innerHTML = state.projects.map(p =>
+        `<option value="${esc(p.id)}"${p.id === state.currentProject ? ' selected' : ''}>${esc(p.project_name)} (${p.file_count})</option>`
+      ).join('');
+    }
+
+    async function selectProject(projectId) {
+      if (state.dirty && !confirm('Discard unsaved changes?')) { renderProjectSelect(); return; }
+      state.currentProject = projectId || null;
+      state.selected.clear();
+      state.collapsed.clear();
+      state.diffs = {};
+      state.pending = new Set();
+      state.pendingPath = null;
+      clearEditor();
+      resetResponsePane();
+      await loadFiles();
+    }
+
+    async function createProject() {
+      const name = (prompt('New project name:') || '').trim();
+      if (!name) return;
+      try {
+        const data = await jfetch(API.projectCreate, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ project_name: name })
+        });
+        await loadProjects();
+        if (data.project && data.project.id) { state.currentProject = data.project.id; }
+        els.projectSelect.value = state.currentProject || '';
+        await selectProject(state.currentProject);
+        toast('Created project "' + name + '"', 'good');
+      } catch (err) { toast('Create failed: ' + err.message, 'bad'); }
+    }
+
+    async function deleteProject() {
+      if (!state.currentProject) return;
+      const proj = state.projects.find(p => p.id === state.currentProject);
+      if (!confirm('Delete project "' + (proj ? proj.project_name : '') + '" and all its files? This cannot be undone.')) return;
+      try {
+        await jfetch(P.project(state.currentProject), { method: 'DELETE' });
+        state.currentProject = null;
+        clearEditor();
+        resetResponsePane();
+        await loadProjects();
+        await loadFiles();
+        toast('Project deleted', 'good');
+      } catch (err) { toast('Delete failed: ' + err.message, 'bad'); }
+    }
+
+    function onProjectChanged() {
+      const hasProject = !!state.currentProject;
+      els.dropZone.style.display = hasProject ? '' : 'none';
+      els.uploadBtn.style.display = hasProject ? '' : 'none';
+      if (els.uploadFolderBtn) els.uploadFolderBtn.style.display = hasProject ? '' : 'none';
+      if (els.downloadFolderBtn) els.downloadFolderBtn.style.display = hasProject ? '' : 'none';
+      if (els.gitPushBtn) els.gitPushBtn.style.display = hasProject ? '' : 'none';
+      els.clearFiles.style.display = hasProject ? '' : 'none';
+      const tools = document.querySelector('.side-tools');
+      if (tools) tools.style.display = hasProject ? '' : 'none';
+      els.delProjectBtn.style.display = hasProject ? 'inline-flex' : 'none';
+      els.projectSelect.disabled = false;
+      if (!hasProject) {
+        els.fileList.innerHTML = '<div class="no-project-note">Create a project (the <b>+</b> button above) to start uploading files and working.</div>';
+      }
+    }
+
+    els.newProjectBtn.addEventListener('click', createProject);
+    els.delProjectBtn.addEventListener('click', deleteProject);
+    els.projectSelect.addEventListener('change', () => selectProject(els.projectSelect.value));
+
+    async function loadFiles() {
+      if (!state.currentProject) { state.files = []; renderFiles(); onProjectChanged(); return; }
+      try {
+        const data = await jfetch(P.files(state.currentProject));
+        state.files = Array.isArray(data.files) ? data.files : [];
+        const existingPaths = new Set(state.files.map(f => f.path));
+        for (const p of Array.from(state.selected)) {
+          if (!existingPaths.has(p)) state.selected.delete(p);
+        }
+        renderFiles();
+        onProjectChanged();
+        updateContextHint();
+      } catch (err) {
+        els.fileList.innerHTML = '<div style="padding:1.5rem 1rem;text-align:center;color:var(--bad);font-size:0.85rem;">' + esc(err.message) + '</div>';
+      }
+    }
+
+    function forgetPaths(predicate) {
+      for (const p of Array.from(state.selected)) if (predicate(p)) state.selected.delete(p);
+      if (state.pending) for (const p of Array.from(state.pending)) if (predicate(p)) state.pending.delete(p);
+      Object.keys(state.diffs || {}).forEach((p) => { if (predicate(p)) delete state.diffs[p]; });
+      for (const p of Array.from(state.collapsed)) if (predicate(p)) state.collapsed.delete(p);
+    }
+    function buildFileTree(files) {
+      const root = { dirs: new Map(), files: [] };
+      for (const file of files) {
+        const parts = String(file.path).split('/');
+        let node = root;
+        for (let i = 0; i < parts.length - 1; i++) {
+          const name = parts[i];
+          const folderPath = parts.slice(0, i + 1).join('/');
+          if (!node.dirs.has(name)) node.dirs.set(name, { name, path: folderPath, dirs: new Map(), files: [] });
+          node = node.dirs.get(name);
+        }
+        node.files.push(file);
+      }
+      return root;
+    }
+    function countTreeFiles(node) {
+      let n = node.files.length;
+      for (const dir of node.dirs.values()) n += countTreeFiles(dir);
+      return n;
+    }
+    async function deleteFolder(folderPath) {
+      const inFolder = (f) => f.path === folderPath || f.path.startsWith(folderPath + '/');
+      const n = sidebarFiles().filter(inFolder).length;
+      if (!n) return;
+      const saved = state.files.filter(inFolder).length;
+      if (!confirm('Delete folder "' + folderPath + '" and ' + n + ' file(s)? This cannot be undone.')) return;
+      try {
+        if (saved) await jfetch(P.deleteFolder(state.currentProject, folderPath), { method: 'DELETE' });
+        forgetPaths((p) => p === folderPath || p.startsWith(folderPath + '/'));
+        if (state.currentPath === folderPath || (state.currentPath && state.currentPath.startsWith(folderPath + '/'))) clearEditor();
+        await loadFiles();
+        await refreshProjectCounts();
+        toast('Deleted folder ' + folderPath, 'good');
+      } catch (err) { toast('Delete failed: ' + err.message, 'bad'); }
+    }
+    function sidebarFiles() {
+      const known = new Set(state.files.map((f) => f.path));
+      const extra = [];
+      Object.keys(state.diffs || {}).forEach((p) => {
+        if (known.has(p)) return;
+        const d = state.diffs[p];
+        if (!d || d.after == null) return;
+        if (state.pending && state.pending.size && !state.pending.has(p)) return;
+        extra.push({ path: p, size: String(d.after).length, unsaved: true });
+      });
+      extra.sort((a, b) => a.path.localeCompare(b.path));
+      return state.files.concat(extra);
+    }
+    function renderFiles() {
+      if (!state.currentProject) return;
+      const listed = sidebarFiles();
+      if (!listed.length) {
+        els.fileList.innerHTML = '<div style="padding:1.5rem 1rem;text-align:center;color:var(--text-3);font-size:0.85rem;">No files in this project yet.<br>Upload files or a folder to begin.</div>';
+        updateContextHint();
+        if (els.downloadFolderBtn) els.downloadFolderBtn.disabled = true;
+        return;
+      }
+      const tree = buildFileTree(listed);
+      els.fileList.innerHTML = '';
+      const paint = (node, depth) => {
+        const dirs = Array.from(node.dirs.values()).sort((a, b) => a.name.localeCompare(b.name));
+        for (const dir of dirs) {
+          const open = !state.collapsed.has(dir.path);
+          const row = document.createElement('div');
+          row.className = 'tree-folder' + (open ? ' open' : '');
+          row.style.paddingLeft = (6 + depth * 14) + 'px';
+          row.innerHTML = `<button type="button" class="tree-chevron" aria-label="${open ? 'Collapse' : 'Expand'} ${esc(dir.name)}">${open ? '▾' : '▸'}</button>
+            <span class="tree-folder-icon" aria-hidden="true">${open ? '📂' : '📁'}</span>
+            <span class="tree-folder-name" title="${esc(dir.path)}">${esc(dir.name)}</span>
+            <span class="fsize">${countTreeFiles(dir)}</span>
+            <button type="button" class="fdl" title="Download this folder">&darr;</button>
+            <button type="button" class="fdel" title="Delete this folder">&times;</button>`;
+          const toggle = (e) => {
+            e.stopPropagation();
+            if (state.collapsed.has(dir.path)) state.collapsed.delete(dir.path);
+            else state.collapsed.add(dir.path);
+            renderFiles();
+          };
+          row.querySelector('.tree-chevron').addEventListener('click', toggle);
+          row.addEventListener('click', toggle);
+          row.querySelector('.fdl').addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadProjectZip(dir.path);
+          });
+          row.querySelector('.fdel').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deleteFolder(dir.path);
+          });
+          els.fileList.appendChild(row);
+          if (open) paint(dir, depth + 1);
+        }
+        const files = node.files.slice().sort((a, b) => a.path.localeCompare(b.path));
+        for (const f of files) {
+          const name = f.path.split('/').pop();
+          const row = document.createElement('div');
+          row.className = 'file-item' + (state.currentPath === f.path ? ' active' : '') + (f.unsaved ? ' unsaved' : '');
+          row.style.paddingLeft = (8 + depth * 14) + 'px';
+          const checked = state.selected.size === 0 || state.selected.has(f.path) ? 'checked' : '';
+          row.innerHTML = `<input type="checkbox" class="fcheck" ${checked} title="Include for the agent (leave none checked to use ALL files)">
+            <span class="ficon ${fileExt(f.path) ? 'ext-' + esc(fileExt(f.path)) : 'ext-none'}">${fileIconSvg(f.path)}</span>
+            <span class="fname" title="${esc(f.path)}">${esc(name)}</span>
+            ${f.unsaved ? '<span class="fnew" title="Created by the agent. Accept to save it.">new</span>' : ''}
+            ${f.size != null ? `<span class="fsize">${fmtSize(f.size)}</span>` : ''}
+            <button class="fdel" title="Remove file">&times;</button>`;
+          row.querySelector('.fcheck').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (e.target.checked) state.selected.add(f.path);
+            else state.selected.delete(f.path);
+            if (state.selected.size === 0) renderFiles();
+            updateContextHint();
+          });
+          row.querySelector('.fdel').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            if (!confirm('Remove ' + f.path + '?')) return;
+            if (f.unsaved) {
+              forgetPaths((p) => p === f.path);
+              if (state.currentPath === f.path) clearEditor();
+              renderFiles();
+              toast('Removed ' + f.path, 'good');
+              return;
+            }
+            try {
+              await jfetch(P.deleteFiles(state.currentProject, f.path), { method: 'DELETE' });
+              forgetPaths((p) => p === f.path);
+              if (state.currentPath === f.path) clearEditor();
+              await loadFiles();
+              await refreshProjectCounts();
+              toast('Removed ' + f.path, 'good');
+            } catch (err) { toast('Remove failed: ' + err.message, 'bad'); }
+          });
+          row.addEventListener('click', () => {
+            openFile(f.path);
+            if (window.innerWidth <= 900) setMobileView('consoleTab');
+          });
+          els.fileList.appendChild(row);
+        }
+      };
+      paint(tree, 0);
+      updateContextHint();
+      if (els.downloadFolderBtn) els.downloadFolderBtn.disabled = !listed.length;
+    }
+
+    function updateContextHint() {
+      const proj = state.projects.find(p => p.id === state.currentProject);
+      const total = sidebarFiles().length;
+      const ctx = state.selected.size === 0 ? total : state.selected.size;
+      const hint = document.getElementById('contextHint');
+      if (!hint) return;
+      if (!state.currentProject) { hint.textContent = ''; return; }
+      if (total === 0) {
+        hint.textContent = 'Project: ' + (proj ? proj.project_name : '') + ' · no files in context';
+        return;
+      }
+      hint.textContent = 'Project: ' + (proj ? proj.project_name : '') + ' · context: ' + ctx + ' of ' + total + ' file(s)';
+    }
+
+    function triggerUpload() { els.fileInput.click(); }
+    els.uploadBtn.addEventListener('click', triggerUpload);
+    if (els.uploadFolderBtn) els.uploadFolderBtn.addEventListener('click', () => els.folderInput && els.folderInput.click());
+    els.dropZone.addEventListener('click', triggerUpload);
+    els.fileInput.addEventListener('change', () => { handleFiles(els.fileInput.files); els.fileInput.value = ''; });
+    if (els.folderInput) els.folderInput.addEventListener('change', () => { handleFiles(els.folderInput.files); els.folderInput.value = ''; });
+
+    ['dragenter','dragover'].forEach(ev => els.dropZone.addEventListener(ev, (e) => {
+      e.preventDefault(); els.dropZone.style.borderColor = 'var(--info)'; els.dropZone.style.color = 'var(--text)';
+    }));
+    ['dragleave','drop'].forEach(ev => els.dropZone.addEventListener(ev, (e) => {
+      e.preventDefault(); els.dropZone.style.borderColor = 'var(--border)'; els.dropZone.style.color = 'var(--text-3)';
+    }));
+    els.dropZone.addEventListener('drop', (e) => { ingestDrop(e.dataTransfer); });
+    els.sidebar.addEventListener('dragover', (e) => e.preventDefault());
+    els.sidebar.addEventListener('drop', (e) => {
+      e.preventDefault();
+      ingestDrop(e.dataTransfer);
+    });
+
+    function readFileText(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(new Error('Could not read ' + file.name));
+        r.readAsText(file);
+      });
+    }
+
+    const SKIP_UPLOAD_DIR = /(^|\/)(node_modules|vendor|\.git|dist|build|coverage|\.next|__pycache__|\.venv|venv)(\/|$)/;
+    const SKIP_UPLOAD_EXT = /\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|wasm|mp[34]|woff2?|ttf|exe|dll|so|bin|lock)$/i;
+
+    function uploadPathOf(item) {
+      if (item && item.path) return String(item.path).replace(/\\/g, '/');
+      const file = item && item.file ? item.file : item;
+      const rel = file && (file.webkitRelativePath || file.relativePath);
+      return String(rel || (file && file.name) || '').replace(/\\/g, '/');
+    }
+
+    function readEntryFile(entry) {
+      return new Promise((resolve, reject) => entry.file(resolve, reject));
+    }
+    function readAllEntries(reader) {
+      return new Promise((resolve, reject) => {
+        const acc = [];
+        const read = () => reader.readEntries((batch) => {
+          if (!batch.length) resolve(acc);
+          else { acc.push(...batch); read(); }
+        }, reject);
+        read();
+      });
+    }
+    async function walkEntry(entry, prefix, out) {
+      if (!entry) return;
+      if (entry.isFile) {
+        const file = await readEntryFile(entry);
+        out.push({ file, path: prefix + entry.name });
+      } else if (entry.isDirectory) {
+        if (/^(node_modules|\.git|dist|build|coverage|\.next|__pycache__|\.venv|venv)$/.test(entry.name)) return;
+        const children = await readAllEntries(entry.createReader());
+        for (const child of children) await walkEntry(child, prefix + entry.name + '/', out);
+      }
+    }
+    async function ingestDrop(dt) {
+      if (!dt) return;
+      const items = dt.items ? Array.from(dt.items) : [];
+      if (items.length && items.some((item) => item.webkitGetAsEntry)) {
+        const out = [];
+        for (const item of items) {
+          const entry = item.webkitGetAsEntry && item.webkitGetAsEntry();
+          if (entry) await walkEntry(entry, '', out);
+        }
+        if (out.length) return handleFiles(out);
+      }
+      if (dt.files) handleFiles(dt.files);
+    }
+
+    async function uploadOneFile(filePath, content) {
+      const size = 24000;
+      let offset = 0;
+      do {
+        const contentPiece = content.slice(offset, offset + size);
+        await jfetch(P.uploadPart(state.currentProject), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ file_path: filePath, offset: offset, content: contentPiece })
+        });
+        offset += contentPiece.length;
+        if (!content.length) break;
+      } while (offset < content.length);
+    }
+    async function handleFiles(fileList) {
+      if (!state.currentProject) { toast('Create or select a project first', 'bad'); return; }
+      const incoming = Array.from(fileList || []);
+      if (!incoming.length) return;
+      let saved = 0;
+      let skipped = 0;
+      const tooBig = [];
+      const total = incoming.length;
+      try {
+        for (let i = 0; i < incoming.length; i++) {
+          const item = incoming[i];
+          const file = item && item.file ? item.file : item;
+          const path = uploadPathOf(item).replace(/^\/+/, '');
+          if (!path || SKIP_UPLOAD_DIR.test(path) || SKIP_UPLOAD_EXT.test(path)) { skipped++; continue; }
+          if (file && file.size > 5 * 1024 * 1024) { tooBig.push(path); continue; }
+          let content = '';
+          try { content = await readFileText(file); }
+          catch (err) { toast(err.message, 'bad'); skipped++; continue; }
+          if (content.indexOf('\u0000') !== -1) { skipped++; continue; }
+          if (content.length > 5 * 1024 * 1024) { tooBig.push(path); continue; }
+          await uploadOneFile(path, content);
+          saved++;
+          if (total > 8 && (saved % 5 === 0 || i === total - 1)) toast('Uploading ' + saved + ' file(s)…', '');
+        }
+        if (!saved) {
+          toast(tooBig.length ? 'Files are over the 5MB limit' : (skipped ? 'Nothing text-like to upload in that folder' : 'No files selected'), 'bad');
+          return;
+        }
+        const notes = [];
+        if (skipped) notes.push(skipped + ' skipped');
+        if (tooBig.length) notes.push(tooBig.length + ' over 5MB');
+        toast('Uploaded ' + saved + ' file(s)' + (notes.length ? ' (' + notes.join(', ') + ')' : ''), 'good');
+        log('> Uploaded ' + saved + ' file(s), one small request at a time', 'sys');
+        await loadFiles();
+        await refreshProjectCounts();
+        jfetch('/api/project/' + encodeURIComponent(state.currentProject) + '/index', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: '{}'
+        }).then(() => log('> Project index updated for search', 'sys')).catch(() => {});
+      } catch (err) {
+        toast('Upload failed' + (saved ? ' after ' + saved + ' file(s)' : '') + ': ' + err.message, 'bad');
+        if (saved) { await loadFiles(); await refreshProjectCounts(); }
+      }
+    }
+
+    function crc32(bytes) {
+      if (!crc32.table) {
+        const table = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+          table[n] = c >>> 0;
+        }
+        crc32.table = table;
+      }
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = crc32.table[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    function zipDosStamp(date) {
+      const d = date || new Date();
+      const time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | ((d.getSeconds() >> 1) & 31);
+      const day = ((Math.max(d.getFullYear(), 1980) - 1980) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+      return { time, day };
+    }
+    function zipTextFiles(files) {
+      const enc = new TextEncoder();
+      const stamp = zipDosStamp(new Date());
+      const locals = [];
+      const central = [];
+      let offset = 0;
+      for (const f of files) {
+        const name = enc.encode(String(f.name).replace(/\\/g, '/').replace(/^\/+/, ''));
+        const data = enc.encode(String(f.text == null ? '' : f.text));
+        const crc = crc32(data);
+        const local = new Uint8Array(30 + name.length);
+        const view = new DataView(local.buffer);
+        view.setUint32(0, 0x04034b50, true);
+        view.setUint16(4, 20, true);
+        view.setUint16(8, 0, true);
+        view.setUint16(10, stamp.time, true);
+        view.setUint16(12, stamp.day, true);
+        view.setUint32(14, crc, true);
+        view.setUint32(18, data.length, true);
+        view.setUint32(22, data.length, true);
+        view.setUint16(26, name.length, true);
+        local.set(name, 30);
+        locals.push(local, data);
+        const cen = new Uint8Array(46 + name.length);
+        const cv = new DataView(cen.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, stamp.time, true);
+        cv.setUint16(14, stamp.day, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, name.length, true);
+        cv.setUint32(42, offset, true);
+        cen.set(name, 46);
+        central.push(cen);
+        offset += local.length + data.length;
+      }
+      const centralSize = central.reduce((n, b) => n + b.length, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      return new Blob([...locals, ...central, eocd], { type: 'application/zip' });
+    }
+    async function projectSnapshot(prefix) {
+      const byPath = new Map();
+      const root = prefix ? String(prefix).replace(/\/+$/, '') : '';
+      const listed = sidebarFiles().filter((f) => !root || f.path === root || f.path.startsWith(root + '/'));
+      for (const f of listed) {
+        if (state.diffs[f.path] && state.diffs[f.path].after != null) byPath.set(f.path, state.diffs[f.path].after);
+        else if (f.unsaved) continue;
+        else {
+          const data = await jfetch(P.fileContent(state.currentProject, f.path));
+          byPath.set(f.path, data.content == null ? '' : data.content);
+        }
+      }
+      return Array.from(byPath, ([name, text]) => {
+        let entry = name;
+        if (root && (name === root || name.startsWith(root + '/'))) {
+          entry = name === root ? name.split('/').pop() : name.slice(root.length + 1);
+        }
+        return { name: entry, text };
+      });
+    }
+    function saveBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    }
+    async function downloadProjectZip(prefix) {
+      const root = prefix ? String(prefix).replace(/\/+$/, '') : '';
+      const listed = sidebarFiles().filter((f) => !root || f.path === root || f.path.startsWith(root + '/'));
+      if (!state.currentProject || !listed.length) { toast('No files to download', 'bad'); return; }
+      if (!root && els.downloadFolderBtn) els.downloadFolderBtn.disabled = true;
+      try {
+        const entries = await projectSnapshot(root);
+        if (!entries.length) { toast('No files to download', 'bad'); return; }
+        const proj = state.projects.find(p => p.id === state.currentProject);
+        const base = root ? root.split('/').pop() : ((proj && proj.project_name) || 'project');
+        const name = String(base).replace(/[^\w.-]+/g, '_') + '.zip';
+        saveBlob(zipTextFiles(entries), name);
+        toast('Downloaded ' + (root || 'project') + ' (' + entries.length + ' files)', 'good');
+      } catch (err) {
+        toast('Download failed: ' + err.message, 'bad');
+      } finally {
+        if (els.downloadFolderBtn) els.downloadFolderBtn.disabled = !sidebarFiles().length;
+      }
+    }
+    if (els.downloadFolderBtn) els.downloadFolderBtn.addEventListener('click', () => downloadProjectZip());
+    if (els.gitPushBtn) els.gitPushBtn.addEventListener('click', openGitPush);
+
+    function openGitPush() {
+      if (!state.currentProject || !state.files.length) { toast('Add project files before pushing', 'bad'); return; }
+      if (!els.gitModal) return;
+      try {
+        if (els.gitRemote && !els.gitRemote.value) els.gitRemote.value = localStorage.getItem('llmd-git-remote') || '';
+        if (els.gitUser && !els.gitUser.value) els.gitUser.value = localStorage.getItem('llmd-git-user') || '';
+        if (els.gitBranch && !els.gitBranch.value) els.gitBranch.value = 'main';
+      } catch (e) { /* storage may be blocked */ }
+      if (els.gitToken) els.gitToken.value = '';
+      els.gitModal.hidden = false;
+    }
+    function closeGitPush() { if (els.gitModal) els.gitModal.hidden = true; }
+    if (els.gitClose) els.gitClose.addEventListener('click', closeGitPush);
+    if (els.gitModal) els.gitModal.addEventListener('click', (e) => { if (e.target === els.gitModal) closeGitPush(); });
+    if (els.gitForm) els.gitForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.currentProject) return;
+      const label = els.gitSubmit && els.gitSubmit.querySelector('.label');
+      if (els.gitSubmit) els.gitSubmit.disabled = true;
+      if (label) label.textContent = 'Pushing…';
+      try {
+        const data = await jfetch(P.gitPush(state.currentProject), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({
+            remote: els.gitRemote.value.trim(),
+            branch: els.gitBranch.value.trim() || 'main',
+            username: els.gitUser.value.trim(),
+            token: els.gitToken.value,
+            message: els.gitMessage.value.trim(),
+            files: Object.keys(state.diffs || {}).filter((p) => state.diffs[p] && state.diffs[p].after != null).map((p) => ({ file_path: p, content: state.diffs[p].after }))
+          })
+        });
+        try {
+          localStorage.setItem('llmd-git-remote', els.gitRemote.value.trim());
+          localStorage.setItem('llmd-git-user', els.gitUser.value.trim());
+        } catch (err) { /* ignore */ }
+        els.gitToken.value = '';
+        closeGitPush();
+        toast('Pushed ' + data.files + ' file(s) to ' + (data.branch || 'main'), 'good');
+        log('> Pushed project to ' + (data.remote || 'git') + ' (' + (data.branch || 'main') + ')', 'sys');
+      } catch (err) {
+        toast(err.message, 'bad');
+      } finally {
+        if (els.gitSubmit) els.gitSubmit.disabled = false;
+        if (label) label.textContent = 'Push';
+      }
+    });
+
+    async function refreshProjectCounts() {
+      try {
+        const data = await jfetch(API.projectList);
+        state.projects = Array.isArray(data.projects) ? data.projects : [];
+        const keep = state.currentProject;
+        renderProjectSelect();
+        if (keep) { state.currentProject = keep; els.projectSelect.value = keep; }
+      } catch (e) { /* non-fatal */ }
+    }
+
+    els.clearFiles.addEventListener('click', async () => {
+      if (!state.currentProject || !state.files.length) return;
+      if (!confirm('Remove all files in this project?')) return;
+      try {
+        await jfetch(P.deleteFiles(state.currentProject), { method: 'DELETE' });
+        state.selected.clear();
+        state.collapsed.clear();
+        state.diffs = {};
+        if (state.pending) state.pending.clear();
+        clearEditor();
+        await loadFiles();
+        await refreshProjectCounts();
+        updateContextHint();
+        toast('All files removed from project', 'good');
+      } catch (err) { toast('Clear failed: ' + err.message, 'bad'); }
+    });
+
+    function clearEditor() {
+      state.currentPath = null;
+      state.originalContent = '';
+      state.dirty = false;
+      state.diffMode = false;
+      state.pendingPath = null;
+      els.currentFile.textContent = 'No file selected';
+      disposeMonacoViews();
+      els.editorWrap.classList.remove('active');
+      els.editorPlaceholder.style.display = 'flex';
+      els.diffActions.hidden = true;
+      els.diffBtn.style.display = 'none';
+      els.saveBtn.disabled = true;
+      els.downloadBtn.disabled = true;
+    }
+
+    async function openFile(path) {
+      if (state.dirty && !state.diffMode && !confirm('Discard unsaved changes to ' + state.currentPath + '?')) return;
+      state.currentPath = path;
+      els.currentFile.textContent = path;
+      try {
+        if (state.diffs[path]) {
+          const d = state.diffs[path];
+          state.originalContent = d.before;
+          state.dirty = false;
+          els.downloadBtn.disabled = false;
+          els.saveBtn.disabled = true;
+          await showCodeEditor(path, d.after != null ? d.after : d.before);
+          syncDiffButton();
+          renderFiles();
+          return;
+        }
+        const data = await jfetch(P.fileContent(state.currentProject, path));
+        state.originalContent = data.content || '';
+        state.dirty = false;
+        els.saveBtn.disabled = true;
+        els.downloadBtn.disabled = false;
+        await showCodeEditor(path, state.originalContent);
+        syncDiffButton();
+        renderFiles();
+      } catch (err) {
+        toast('Failed to read file: ' + err.message, 'bad');
+      }
+    }
+
+    els.saveBtn.addEventListener('click', async () => {
+      if (!state.currentPath || state.diffMode) return;
+      els.saveBtn.disabled = true;
+      try {
+        const content = editorValue();
+        await jfetch(P.upload(state.currentProject), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ file_path: state.currentPath, content })
+        });
+        state.originalContent = content;
+        state.dirty = false;
+        toast('Saved ' + state.currentPath, 'good');
+        await loadFiles();
+      } catch (err) {
+        toast('Save failed: ' + err.message, 'bad');
+        els.saveBtn.disabled = false;
+      }
+    });
+
+    els.downloadBtn.addEventListener('click', () => {
+      const path = state.currentPath;
+      let value = '';
+      if (state.diffEditor) {
+        const model = state.diffEditor.getModel();
+        value = model && model.modified ? model.modified.getValue() : '';
+      } else if (path && state.diffs && state.diffs[path] && state.diffs[path].after != null) {
+        value = state.diffs[path].after;
+      } else {
+        value = editorValue();
+      }
+      if (!path && !value) return;
+      const name = path || 'agent-file.txt';
+      const blob = new Blob([value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name.split('/').pop();
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('Downloaded ' + name, 'good');
+    });
+
+    function nextPending(except) {
+      for (const p of state.pending) if (p !== except) return p;
+      return null;
+    }
+    async function acceptChanges() {
+      const path = state.pendingPath || state.currentPath;
+      const d = path && state.diffs[path];
+      if (!path || !d || !state.pending.has(path)) return;
+      try {
+        await jfetch(API.approve, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({ projectId: state.currentProject, filePath: path, updatedCode: d.after })
+        });
+        state.pending.delete(path);
+        state.originalContent = d.after;
+        state.dirty = false;
+        toast('Accepted ' + path, 'good');
+        log('> Accepted ' + path, 'sys');
+        const next = nextPending(path);
+        if (next) {
+          await openFile(next);
+          await setDiffOpen(true);
+        } else {
+          state.pendingPath = null;
+          await showCodeEditor(path, d.after);
+          syncDiffButton();
+        }
+        await loadFiles();
+      } catch (err) {
+        toast('Save failed: ' + err.message, 'bad');
+      }
+    }
+    async function rejectChanges() {
+      const path = state.pendingPath || state.currentPath;
+      if (!path || !state.diffs[path] || !state.pending.has(path)) return;
+      state.pending.delete(path);
+      delete state.diffs[path];
+      const wasNew = !state.files.some((f) => f.path === path);
+      log('> Rejected ' + path, 'sys');
+      toast('Rejected changes to ' + path);
+      const next = nextPending(path);
+      if (next) {
+        await openFile(next);
+        await setDiffOpen(true);
+        renderFiles();
+        return;
+      }
+      state.pendingPath = null;
+      if (wasNew) {
+        clearEditor();
+        renderFiles();
+        return;
+      }
+      try {
+        const data = await jfetch(P.fileContent(state.currentProject, path));
+        state.originalContent = data.content || '';
+        await showCodeEditor(path, state.originalContent);
+      } catch (err) {
+        await showCodeEditor(path, state.originalContent);
+      }
+      syncDiffButton();
+      renderFiles();
+    }
+    els.acceptBtn.addEventListener('click', acceptChanges);
+    els.rejectBtn.addEventListener('click', rejectChanges);
+
+    function syncAcceptLabel() {
+      if (!els.acceptBtn) return;
+      els.acceptBtn.textContent = state.securityMode ? 'Accept Security Fix' : 'Accept Changes';
+      els.acceptBtn.classList.toggle('security', state.securityMode === true);
+    }
+
+    async function runAgent() {
+      if (state.running) return;
+      const prompt = els.promptInput.value.trim();
+      if (!prompt) { toast('Enter a prompt first', 'bad'); return; }
+      if (!state.currentProject) { toast('Create or select a project first', 'bad'); return; }
+      if (!state.files.length && !state.osintMode) { toast('Add at least one file to this project', 'bad'); triggerUpload(); return; }
+
+      const files = state.selected.size === 0 ? [] : Array.from(state.selected);
+
+      state.running = true;
+      els.runBtn.disabled = true;
+      els.runBtn.classList.add('loading');
+      els.runBtn.querySelector('.label').textContent = 'Running…';
+
+      switchDockTab('console');
+      setDockStatus('Running…', 'running');
+      if (els.consoleBadge) els.consoleBadge.textContent = '0';
+      const savedPrompt = prompt;
+
+      log('> ' + prompt, 'user');
+      const proj = state.projects.find(p => p.id === state.currentProject);
+      const ctxLabel = files.length ? (files.length + ' selected file(s)') : ('all ' + state.files.length + ' file(s)');
+      log('> Project: ' + (proj ? proj.project_name : '?') + ' | context: ' + ctxLabel + ' | model: ' + els.modelSelect.value + (state.osintMode ? ' | OSINT MODE' : ''), 'sys');
+
+      els.promptInput.value = '';
+      els.promptInput.style.height = 'auto';
+
+      try {
+        const res = await fetch(API.code, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+          body: JSON.stringify({
+            projectId: state.currentProject,
+            prompt,
+            filesToEdit: files,
+            model: els.modelSelect.value,
+            securityMode: state.securityMode === true,
+            osintMode: state.osintMode === true
+          })
+        });
+        const ctype = res.headers.get('content-type') || '';
+        if (!res.ok && !ctype.includes('text/event-stream')) {
+          const errJson = await res.json().catch(() => ({}));
+          throw new Error(errJson.error || ('HTTP ' + res.status));
+        }
+        if (res.status === 401) { window.location.href = '/login'; throw new Error('Not authenticated'); }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let doneMsg = null;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop();
+          for (const part of parts) {
+            const payload = part.split('\n').filter(line => line.startsWith('data: ')).map(line => line.slice(6)).join('');
+            if (!payload) continue;
+            let msg;
+            try { msg = JSON.parse(payload); } catch (e) { continue; }
+            if (msg.log) log(String(msg.log).replace(/\n$/, ''), 'sys');
+            if (msg.error) throw new Error(msg.error);
+            if (msg.done) doneMsg = msg;
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          const payload = buffer.split('\n').filter(line => line.startsWith('data: ')).map(line => line.slice(6)).join('');
+          if (payload) {
+            let msg = null;
+            try { msg = JSON.parse(payload); } catch (e) { msg = null; }
+            if (msg) {
+              if (msg.log) log(String(msg.log).replace(/\n$/, ''), 'sys');
+              if (msg.error) throw new Error(msg.error);
+              if (msg.done) doneMsg = msg;
+            }
+          }
+        }
+        if (!doneMsg) throw new Error('Agent stream ended without a result');
+
+        log('✓ ' + (doneMsg.explanation || 'Agent finished'), '');
+        
+        let securityReport = null;
+        if (doneMsg.securityMode === true || (state.securityMode && doneMsg.report)) {
+          securityReport = doneMsg.report;
+          if (!securityReport && doneMsg.explanation) {
+            try {
+              const t = String(doneMsg.explanation);
+              const s = t.indexOf('{'), e = t.lastIndexOf('}');
+              if (s !== -1 && e > s) securityReport = JSON.parse(t.slice(s, e + 1));
+            } catch (_) { /* leave report null */ }
+          }
+        }
+        
+        if (doneMsg.osintMode === true && !(doneMsg.diffs && Object.keys(doneMsg.diffs).length) && !(Array.isArray(doneMsg.modifiedFiles) && doneMsg.modifiedFiles.length)) {
+          renderResponseCard(doneMsg, savedPrompt);
+          if (securityReport) renderSecurityReport(securityReport, els.responseBody || els.console);
+          switchDockTab('response');
+          setDockStatus('Ready');
+          return;
+        }
+
+        state.diffs = {};
+        const primaryPath = doneMsg.path || state.currentPath;
+        const hasExplicitCodes = doneMsg.originalCode != null && doneMsg.updatedCode != null;
+        if (doneMsg.diffs && typeof doneMsg.diffs === 'object' && Object.keys(doneMsg.diffs).length) {
+          state.diffs = Object.assign({}, doneMsg.diffs);
+        } else if (primaryPath && hasExplicitCodes && doneMsg.originalCode !== doneMsg.updatedCode) {
+          state.diffs = { [primaryPath]: { before: doneMsg.originalCode, after: doneMsg.updatedCode } };
+        } else if (primaryPath && hasExplicitCodes && doneMsg.change === true) {
+          state.diffs = { [primaryPath]: { before: doneMsg.originalCode, after: doneMsg.updatedCode } };
+        } else if (doneMsg.finalCode && primaryPath) {
+          state.diffs = { [primaryPath]: { before: state.originalContent || '', after: doneMsg.finalCode } };
+        }
+
+        const modified = (Array.isArray(doneMsg.modifiedFiles) && doneMsg.modifiedFiles.length)
+          ? doneMsg.modifiedFiles
+          : Object.keys(state.diffs);
+        state.pending = new Set(modified.filter((p) => state.diffs[p]));
+        renderFiles();
+        const reviewPaths = modified.filter((p) => state.diffs[p]);
+        if (reviewPaths.length) {
+          const openPath = (state.currentPath && state.diffs[state.currentPath]) ? state.currentPath : reviewPaths[0];
+          const d = state.diffs[openPath];
+          log('> Changes ready: ' + reviewPaths.join(', ') + ' — review the diff, then Accept or Reject.', 'sys');
+          if (d) {
+            if (state.currentPath !== openPath) await openFile(openPath);
+            else {
+              state.originalContent = d.before;
+              state.pendingPath = openPath;
+              syncDiffButton();
+            }
+            await showDiffEditor(openPath, d.before, d.after);
+            els.diffActions.hidden = false;
+          }
+        }
+
+        renderResponseCard(doneMsg, savedPrompt);
+        if (securityReport) renderSecurityReport(securityReport, els.responseBody || els.console);
+        switchDockTab('response');
+        setDockStatus('Ready');
+        
+        // Auto switch to console on mobile if there are changes
+        if (window.innerWidth <= 900 && modified.length) {
+          setMobileView('consoleTab');
+        }
+      } catch (err) {
+        log('✗ ' + err.message, 'err');
+        toast('Agent error: ' + err.message, 'bad');
+        switchDockTab('console');
+        setDockStatus('Error', 'err');
+      } finally {
+        state.running = false;
+        els.runBtn.disabled = false;
+        els.runBtn.classList.remove('loading');
+        els.runBtn.querySelector('.label').textContent = 'Run Agent';
+      }
+    }
+    els.runBtn.addEventListener('click', runAgent);
+
+    function syncSecurityToggle() {
+      if (!els.securityToggle) return;
+      const on = state.securityMode === true;
+      els.securityToggle.classList.toggle('active', on);
+      els.securityToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (els.securityHint) {
+        if (on) els.securityHint.textContent = 'Scanners (bandit / npm audit) will run and a vulnerability report will be produced.';
+        else if (state.osintMode) els.securityHint.textContent = 'OSINT mode: agent will investigate domains/IPs using whois, dig, and nmap.';
+        else els.securityHint.textContent = '';
+      }
+      syncAcceptLabel();
+    }
+    if (els.securityToggle) {
+      els.securityToggle.addEventListener('click', () => {
+        state.securityMode = !state.securityMode;
+        if (state.securityMode) state.osintMode = false;
+        syncSecurityToggle();
+        syncOsintToggle();
+      });
+    }
+    syncSecurityToggle();
+
+    function syncOsintToggle() {
+      if (!els.osintToggle) return;
+      const on = state.osintMode === true;
+      els.osintToggle.classList.toggle('active', on);
+      els.osintToggle.setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (els.securityHint) {
+        if (on) els.securityHint.textContent = 'OSINT mode: agent will investigate domains/IPs using whois, dig, and nmap.';
+        else if (state.securityMode) els.securityHint.textContent = 'Scanners (bandit / npm audit) will run and a vulnerability report will be produced.';
+        else els.securityHint.textContent = '';
+      }
+    }
+    if (els.osintToggle) {
+      els.osintToggle.addEventListener('click', () => {
+        state.osintMode = !state.osintMode;
+        if (state.osintMode) state.securityMode = false;
+        syncOsintToggle();
+        syncSecurityToggle();
+      });
+    }
+    syncOsintToggle();
+
+    function renderSecurityReport(report, mount) {
+      const host = mount || els.responseBody || document.getElementById('console');
+      if (!host || !report) return;
+      const vulns = Array.isArray(report.vulnerabilities) ? report.vulnerabilities : [];
+      const card = document.createElement('div');
+      card.className = 'vuln-card';
+
+      const sevClass = (s) => String(s || '').toLowerCase().startsWith('h') ? 'high'
+        : String(s || '').toLowerCase().startsWith('l') ? 'low' : 'medium';
+      const esc = (t) => String(t == null ? '' : t)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+      const counts = { high: 0, medium: 0, low: 0 };
+      vulns.forEach((v) => { counts[sevClass(v.severity)] += 1; });
+
+      let html = '<div class="vuln-head">';
+      html += '<span class="vuln-title">🛡️ Security Audit Report</span>';
+      html += '<span class="vuln-counts">';
+      if (counts.high) html += '<span class="sev-badge high">' + counts.high + ' High</span>';
+      if (counts.medium) html += '<span class="sev-badge medium">' + counts.medium + ' Medium</span>';
+      if (counts.low) html += '<span class="sev-badge low">' + counts.low + ' Low</span>';
+      html += '</span></div>';
+      if (report.summary) html += '<div class="vuln-summary">' + esc(report.summary) + '</div>';
+
+      if (!vulns.length) {
+        html += '<div class="vuln-empty">No vulnerabilities found. ✅</div>';
+      } else {
+        html += '<div class="vuln-list">';
+        vulns.forEach((v) => {
+          const sc = sevClass(v.severity);
+          html += '<div class="vuln-item ' + sc + '">';
+          html += '<div class="vuln-item-head">';
+          html += '<span class="sev-badge ' + sc + '">' + esc(v.severity || 'Medium') + '</span>';
+          html += '<span class="vuln-type">' + esc(v.vulnerability_type || 'Vulnerability') + '</span>';
+          if (v.file) html += '<span class="vuln-loc">' + esc(v.file) + (v.line != null ? ':' + esc(v.line) : '') + '</span>';
+          html += '</div>';
+          if (v.description) html += '<div class="vuln-desc">' + esc(v.description) + '</div>';
+          if (v.fixed_code) html += '<pre class="vuln-fix"><code>' + esc(v.fixed_code) + '</code></pre>';
+          html += '</div>';
+        });
+        html += '</div>';
+      }
+      card.innerHTML = html;
+      host.appendChild(card);
+      host.scrollTop = host.scrollHeight;
+    }
+    els.promptInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runAgent(); }
+    });
+    els.promptInput.addEventListener('input', () => {
+      els.promptInput.style.height = 'auto';
+      els.promptInput.style.height = Math.min(els.promptInput.scrollHeight, 140) + 'px';
+    });
+
+    (function initSidebarResize() {
+      const resizer = els.sidebarResizer;
+      const sidebar = els.sidebar;
+      if (!resizer || !sidebar) return;
+      let startX, startW;
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        startX = e.clientX;
+        startW = sidebar.offsetWidth;
+        resizer.classList.add('dragging');
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+      function onMove(e) {
+        const w = Math.min(700, Math.max(180, startW + e.clientX - startX));
+        sidebar.style.width = w + 'px';
+        if (state.editor) state.editor.layout();
+        if (state.diffEditor) state.diffEditor.layout();
+      }
+      function onUp() {
+        resizer.classList.remove('dragging');
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+    })();
+
+    (function initDockResize() {
+      const resizer = els.dockResizer;
+      const dock = els.dock;
+      if (!resizer || !dock) return;
+      let startY, startH;
+      resizer.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        startY = e.clientY;
+        startH = dock.offsetHeight;
+        resizer.classList.add('dragging');
+        document.addEventListener('mousemove', onMove);
+        document.addEventListener('mouseup', onUp);
+      });
+      function onMove(e) {
+        const maxH = Math.round(window.innerHeight * 0.75);
+        const h = Math.min(maxH, Math.max(140, startH - (e.clientY - startY)));
+        dock.style.height = h + 'px';
+        if (state.editor) state.editor.layout();
+        if (state.diffEditor) state.diffEditor.layout();
+      }
+      function onUp() {
+        resizer.classList.remove('dragging');
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+    })();
+
+    document.querySelectorAll('.dock-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.dock-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.dock-pane').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        const pane = document.getElementById(tab.dataset.pane + 'Pane');
+        if (pane) pane.classList.add('active');
+        if (tab.dataset.pane === 'console' && els.consoleBadge) els.consoleBadge.textContent = '0';
+      });
+    });
+
+    if (els.clearConsoleBtn) {
+      els.clearConsoleBtn.addEventListener('click', () => {
+        els.console.innerHTML = '';
+        if (els.consoleBadge) els.consoleBadge.textContent = '0';
+      });
+    }
+
+    function switchDockTab(paneName) {
+      document.querySelectorAll('.dock-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.pane === paneName);
+      });
+      document.querySelectorAll('.dock-pane').forEach(p => p.classList.remove('active'));
+      const pane = document.getElementById(paneName + 'Pane');
+      if (pane) pane.classList.add('active');
+    }
+
+    function setDockStatus(label, mode) {
+      if (!els.dockStatus) return;
+      els.dockStatus.className = 'dock-status-pill' + (mode ? ' ' + mode : '');
+      els.dockStatus.innerHTML = '<span class="status-dot"></span> ' + escHtml(label);
+    }
+
+    function escHtml(t) {
+      return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function simpleMarkdown(text) {
+      if (!text) return '';
+      let html = escHtml(text);
+      html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) =>
+        '<pre><code>' + code + '</code></pre>');
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+      html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+      html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+      html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+      html = html.replace(/^[-*] (.+)$/gm, '<li>$1</li>');
+      html = html.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>');
+      html = html.replace(/<\/ul>\s*<ul>/g, '');
+      html = html.replace(/^\d+\. (.+)$/gm, '<li>$1</li>');
+      html = html.replace(/\n{2,}/g, '</p><p>');
+      html = html.replace(/\n/g, '<br>');
+      return '<p>' + html + '</p>';
+    }
+
+    function historyStorageKey() {
+      return 'llmd-agent-history:' + (state.currentProject || '');
+    }
+    function readResponseHistory() {
+      if (!state.currentProject) return [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(historyStorageKey()) || '[]');
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) { return []; }
+    }
+    function clipHistoryText(value, max) {
+      const text = String(value || '');
+      return text.length > max ? text.slice(0, max) + '…' : text;
+    }
+    function rememberResponse(entry) {
+      if (!state.currentProject || !entry) return;
+      const list = readResponseHistory().filter((item) => item && item.id !== entry.id);
+      list.unshift(entry);
+      try { localStorage.setItem(historyStorageKey(), JSON.stringify(list.slice(0, 40))); } catch (e) { /* storage full */ }
+      updateHistoryCount();
+    }
+    function updateHistoryCount() {
+      if (!els.historyBtn) return;
+      const n = readResponseHistory().length;
+      els.historyBtn.textContent = n ? ('History (' + n + ')') : 'History';
+    }
+    function resetResponsePane() {
+      if (!els.responseBody) return;
+      els.responseBody.innerHTML = '<div class="history-panel" id="historyPanel" hidden></div><div class="response-placeholder"><div class="ph-icon">🤖</div><div class="ph-title">Agent Response</div><div class="ph-text">Run the agent and the formatted response will appear here. History keeps earlier runs for this project.</div></div>';
+      els.historyPanel = document.getElementById('historyPanel');
+      updateHistoryCount();
+    }
+    function renderHistoryPanel() {
+      if (!els.historyPanel) els.historyPanel = document.getElementById('historyPanel');
+      if (!els.historyPanel) return;
+      const list = readResponseHistory();
+      if (!list.length) {
+        els.historyPanel.innerHTML = '<div class="history-empty">No earlier responses for this project yet.</div>';
+        return;
+      }
+      els.historyPanel.innerHTML = list.map((item) => {
+        const when = item.at ? new Date(item.at).toLocaleString() : '';
+        const prompt = clipHistoryText(item.prompt || item.explanation || 'Response', 90);
+        return '<button type="button" class="history-item" data-id="' + esc(item.id) + '"><span class="history-when">' + esc(when) + '</span><span class="history-prompt">' + esc(prompt) + '</span></button>';
+      }).join('');
+      els.historyPanel.querySelectorAll('.history-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = readResponseHistory().find((row) => row.id === btn.dataset.id);
+          if (!item) return;
+          const existing = els.responseBody.querySelector('.response-card[data-id="' + item.id + '"]');
+          if (existing) {
+            existing.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+          }
+          renderResponseCard({
+            explanation: item.explanation,
+            reasoning: item.reasoning,
+            modifiedFiles: item.files || [],
+            diffs: {}
+          }, item.prompt, item);
+        });
+      });
+    }
+    if (els.historyBtn) {
+      els.historyBtn.addEventListener('click', () => {
+        if (!els.historyPanel) els.historyPanel = document.getElementById('historyPanel');
+        if (!els.historyPanel) return;
+        const open = els.historyPanel.hidden;
+        els.historyPanel.hidden = !open;
+        if (open) {
+          renderHistoryPanel();
+          switchDockTab('response');
+        }
+      });
+    }
+    updateHistoryCount();
+
+    function renderResponseCard(doneMsg, promptText, saved) {
+      if (!els.responseBody) return;
+      const card = document.createElement('div');
+      card.className = 'response-card' + (saved ? ' remembered' : '');
+      if (saved && saved.id) card.dataset.id = saved.id;
+
+      const model = (saved && saved.model) || (els.modelSelect ? els.modelSelect.value : 'unknown');
+      const time = saved && saved.at ? new Date(saved.at).toLocaleString() : new Date().toLocaleTimeString();
+      const explanation = doneMsg.explanation || 'Agent completed the task.';
+      const reasoning = doneMsg.reasoning || doneMsg.thought || '';
+      const modified = Array.isArray(doneMsg.modifiedFiles) && doneMsg.modifiedFiles.length
+        ? doneMsg.modifiedFiles
+        : Object.keys((doneMsg.diffs && Object.keys(doneMsg.diffs).length ? doneMsg.diffs : state.diffs) || {});
+
+      let html = '<div class="response-card-head">';
+      html += '<div class="response-card-title">🤖 Agent Response <span class="response-model-tag">' + escHtml(model) + '</span></div>';
+      html += '<span class="response-card-time">' + escHtml(time) + '</span>';
+      html += '</div>';
+
+      if (promptText) {
+        html += '<div class="response-prompt-recap">' + escHtml(promptText) + '</div>';
+      }
+
+      if (reasoning) {
+        html += '<details class="response-reasoning" open>';
+        html += '<summary class="response-reasoning-summary">';
+        html += '<span class="reasoning-badge">🧠 Model Reasoning &amp; Analysis</span>';
+        html += '<span class="reasoning-toggle-hint">Click to collapse</span>';
+        html += '</summary>';
+        html += '<div class="response-reasoning-body">' + simpleMarkdown(reasoning) + '</div>';
+        html += '</details>';
+      }
+
+      html += '<div class="response-markdown">' + simpleMarkdown(explanation) + '</div>';
+      html += '<div class="response-actions">';
+      html += '<button type="button" class="response-action zip" data-act="zip">Download project folder</button>';
+      html += '<button type="button" class="response-action git" data-act="git">Push project to Git</button>';
+      html += '</div>';
+
+      if (modified.length) {
+        html += '<div class="response-files-box">';
+        html += '<div class="response-files-title">📁 Modified Files</div>';
+        html += '<div class="response-files-list">';
+        modified.forEach(f => {
+          html += '<span class="response-file-chip" data-file="' + escHtml(f) + '">' + escHtml(f) + ' <span class="chip-arrow">→</span></span>';
+        });
+        html += '</div></div>';
+      }
+
+      card.innerHTML = html;
+
+      const placeholder = els.responseBody.querySelector('.response-placeholder');
+      if (placeholder) placeholder.remove();
+
+      els.responseBody.appendChild(card);
+      els.responseBody.scrollTop = els.responseBody.scrollHeight;
+
+      card.querySelectorAll('.response-action').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.act === 'git') openGitPush();
+          else downloadProjectZip();
+        });
+      });
+      card.querySelectorAll('.response-file-chip').forEach(chip => {
+        chip.addEventListener('click', async () => {
+          const filePath = chip.dataset.file;
+          if (!filePath) return;
+          if (state.currentPath !== filePath) await openFile(filePath);
+          if (state.diffs[filePath]) await setDiffOpen(true);
+          if (window.innerWidth <= 900) setMobileView('consoleTab');
+        });
+      });
+      if (!saved) {
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        card.dataset.id = id;
+        const mode = state.osintMode ? 'osint' : (state.securityMode ? 'security' : 'coding');
+        rememberResponse({
+          id,
+          at: new Date().toISOString(),
+          model,
+          mode,
+          prompt: clipHistoryText(promptText, 500),
+          explanation: clipHistoryText(explanation, 12000),
+          reasoning: clipHistoryText(reasoning, 8000),
+          files: modified.slice(0, 40)
+        });
+      }
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
+    });
+
+    async function loadAgentModels() {
+      try {
+        const data = await jfetch('/api/models');
+        const groups = { openai: 'OpenAI', anthropic: 'Anthropic', deepseek: 'DeepSeek', grok: 'Grok', gemini: 'Gemini', local: 'Local', openrouter: 'OpenRouter' };
+        const buckets = {};
+        (data.models || []).forEach((model) => {
+          const name = groups[model.provider] || (model.provider ? model.provider.charAt(0).toUpperCase() + model.provider.slice(1) : 'Other');
+          (buckets[name] ||= []).push(model);
+        });
+        const names = Object.keys(buckets);
+        if (!names.length) return;
+        const current = els.modelSelect.value;
+        els.modelSelect.innerHTML = names.map((name) => {
+          const options = buckets[name].map((model) => `<option value="${esc(model.slug)}">${esc(model.label)}</option>`).join('');
+          return `<optgroup label="${esc(name)}">${options}</optgroup>`;
+        }).join('');
+        if ([...els.modelSelect.options].some((option) => option.value === current)) els.modelSelect.value = current;
+      } catch (e) { /* keep built-in list */ }
+    }
+
+    (async function boot() {
+      await loadAgentModels();
+      await loadProjects();
+      updateHistoryCount();
+      if (state.projects.length) {
+        if (state.currentProject) await loadFiles();
+        else onProjectChanged();
+      } else {
+        onProjectChanged();
+        try {
+          const data = await jfetch(API.projectCreate, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            body: JSON.stringify({ project_name: 'My Project' })
+          });
+          await loadProjects();
+          if (data.project && data.project.id) await selectProject(data.project.id);
+        } catch (e) { /* leave empty state visible */ }
+      }
+      if (window.innerWidth <= 900) setMobileView('sidebar');
+    })();
+  </script>
+</body>
+</html>

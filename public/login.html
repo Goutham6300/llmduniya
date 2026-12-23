@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in | LLMDuniya</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #6366f1; --primary-hover: #818cf8; --accent: #a78bfa;
+            --text-primary: #f5f5f5; --text-secondary: #a1a1aa; --text-muted: #71717a;
+            --border: #27272a; --border-focus: #6366f1; --bg-page: #0a0a0a; --bg-card: #111111; --bg-input: #0a0a0a;
+            --error: #f87171; --error-bg: rgba(248, 113, 113, 0.08); --success: #4ade80; --success-bg: rgba(74, 222, 128, 0.08);
+            --font-google: 'Google Sans', 'Roboto', system-ui, -apple-system, sans-serif;
+        }
+        body { font-family: var(--font-google); background: var(--bg-page); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 1.5rem; color: var(--text-primary); -webkit-font-smoothing: antialiased; position: relative; }
+        body::before { content: ''; position: fixed; top: 20%; left: 50%; transform: translateX(-50%); width: 700px; max-width: 100%; height: 500px; background: radial-gradient(ellipse at center, rgba(99,102,241,0.12) 0%, transparent 65%); pointer-events: none; z-index: 0; }
+        .login-wrapper { width: 100%; max-width: 420px; position: relative; z-index: 1; }
+        .brand { display: flex; justify-content: center; margin-bottom: 2rem; }
+        .brand-link { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text-primary); font-weight: 700; font-size: 1.5rem; letter-spacing: -0.02em; transition: opacity 0.2s; }
+        .brand-link:hover { opacity: 0.8; }
+        .logo-svg { width: 44px; height: 44px; flex-shrink: 0; }
+        .brand-name { background: linear-gradient(135deg, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .login-card { background: var(--bg-card); padding: 2.5rem; border-radius: 16px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+        .login-header { margin-bottom: 2rem; }
+        
+        /* Clean, smooth fade-in with a subtle slide-up effect instead of the typing animation */
+        .login-header h1 { 
+            font-size: 1.5rem; 
+            font-weight: 700; 
+            margin-bottom: 0.4rem; 
+            letter-spacing: -0.02em; 
+            display: inline-block;
+            opacity: 0;
+            transform: translateY(5px);
+            animation: smoothReveal 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+        @keyframes smoothReveal {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .login-header p { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; }
+        .google-btn-slot { margin-bottom: 1.5rem; min-height: 44px; display: flex; justify-content: center; }
+        .divider { display: flex; align-items: center; gap: 1rem; margin: 1.5rem 0; color: var(--text-muted); font-size: 0.72rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.08em; }
+        .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+        .form-group { margin-bottom: 1.25rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; font-weight: 500; color: var(--text-primary); }
+        .form-group input { width: 100%; padding: 0.75rem 0.875rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; font-family: inherit; color: var(--text-primary); background: var(--bg-input); transition: border-color 0.15s, box-shadow 0.15s; }
+        .form-group input::placeholder { color: #52525b; }
+        .form-group input:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        .password-wrapper { position: relative; }
+        .password-wrapper input { padding-right: 3rem; }
+        .toggle-password { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; padding: 0.4rem; color: var(--text-secondary); display: flex; align-items: center; border-radius: 6px; }
+        .toggle-password:hover { color: var(--text-primary); background: var(--bg-page); }
+        .toggle-password svg { width: 18px; height: 18px; }
+        .form-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; font-size: 0.85rem; }
+        .checkbox-label { display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); cursor: pointer; }
+        .checkbox-label input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+        .forgot-link { color: var(--primary-hover); text-decoration: none; font-weight: 500; }
+        .forgot-link:hover { text-decoration: underline; }
+        .btn-submit { width: 100%; padding: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; font-family: inherit; cursor: pointer; transition: all 0.3s ease; display: flex; justify-content: center; align-items: center; gap: 0.5rem; min-height: 44px; }
+        .btn-submit:hover:not(:disabled) { background: var(--primary-hover); box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); transform: translateY(-1px); }
+        .btn-submit:active:not(:disabled) { transform: scale(0.99); }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-message { display: none; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1.25rem; line-height: 1.4; border: 1px solid transparent; }
+        .status-message.show { display: block; }
+        .status-message.error { background: var(--error-bg); color: var(--error); border-color: rgba(248, 113, 113, 0.25); }
+        .status-message.success { background: var(--success-bg); color: var(--success); border-color: rgba(74, 222, 128, 0.25); }
+        .login-footer { text-align: center; margin-top: 1.75rem; font-size: 0.875rem; color: var(--text-secondary); }
+        .login-footer a { color: var(--primary-hover); text-decoration: none; font-weight: 600; }
+        .login-footer a:hover { text-decoration: underline; }
+        @media (max-width: 480px) { .login-card { padding: 1.75rem; border-radius: 12px; } .login-header h1 { font-size: 1.35rem; } }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="brand">
+            <a href="/" class="brand-link">
+                <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366f1" /><stop offset="100%" stop-color="#a78bfa" /></linearGradient>
+                        <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="blur" /><feComposite in="SourceGraphic" in2="blur" operator="over" /></filter>
+                    </defs>
+                    <path d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z" fill="none" stroke="url(#logoGrad)" stroke-width="5" stroke-linejoin="round" />
+                    <path d="M42 30 L42 70 M42 30 Q68 30 68 50 Q68 70 42 70" fill="none" stroke="#f5f5f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="72" cy="35" r="5" fill="#a78bfa" filter="url(#glow)" /><circle cx="25" cy="65" r="4" fill="#6366f1" filter="url(#glow)" /><circle cx="60" cy="50" r="6" fill="#f5f5f5" />
+                </svg>
+                <span class="brand-name">LLMDuniya</span>
+            </a>
+        </div>
+
+        <div class="login-card">
+            <div class="login-header">
+                <h1>Welcome back</h1>
+                <p>Sign in to access your unified model pool.</p>
+            </div>
+
+            <div id="statusMessage" class="status-message" role="alert"></div>
+            <div id="googleBtnSlot" class="google-btn-slot"></div>
+            <div class="divider">or continue with email</div>
+
+            <form id="loginForm" novalidate>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button type="button" class="toggle-password" id="togglePassword" aria-label="Show password">
+                            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="checkbox-label"><input type="checkbox" id="remember" name="remember"> Remember me</label>
+                    <a href="#" class="forgot-link">Forgot password?</a>
+                </div>
+
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    <span id="submitText">Sign in</span>
+                </button>
+            </form>
+
+            <div class="login-footer">
+                Don't have an account? <a href="/login">Create one</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const toggleBtn = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        const eyeOpen = `<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`;
+        const eyeClosed = `<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>`;
+
+        toggleBtn.addEventListener('click', () => {
+            const isPassword = passwordInput.type === 'password';
+            passwordInput.type = isPassword ? 'text' : 'password';
+            eyeIcon.innerHTML = isPassword ? eyeClosed : eyeOpen;
+            toggleBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+
+        const statusMessage = document.getElementById('statusMessage');
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message show ${type}`;
+        }
+        function clearStatus() {
+            statusMessage.className = 'status-message';
+            statusMessage.textContent = '';
+        }
+
+        function handleCredentialResponse(response) {
+            clearStatus();
+            showStatus('Verifying with Google...', 'success');
+            fetch('/auth/google', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ credential: response.credential })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (data.isNewUser) {
+                        showStatus(`Welcome, ${data.user.name}! Creating your account...`, 'success');
+                    } else {
+                        showStatus(`Welcome back, ${data.user.name}! Signing in...`, 'success');
+                    }
+                    setTimeout(() => { window.location.href = '/playground'; }, 1200);
+                } else {
+                    showStatus(data.error || 'Authentication failed.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showStatus('Server error. Is the backend running?', 'error');
+            });
+        }
+
+        window.onload = function () {
+            google.accounts.id.initialize({
+                client_id: "647391329706-l02t24ljqcmhebi5cm3l577fahbr1i80.apps.googleusercontent.com", 
+                callback: handleCredentialResponse
+            });
+            google.accounts.id.renderButton(
+                document.getElementById("googleBtnSlot"),
+                { theme: (document.documentElement.getAttribute('data-theme')==='light'?'outline':'filled_black'), size: "large", width: "100%", text: "continue_with" }
+            );
+        };
+
+        const form = document.getElementById('loginForm');
+        const emailInput = document.getElementById('email');
+        const submitBtn = document.getElementById('submitBtn');
+        const submitText = document.getElementById('submitText');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            clearStatus();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+            let hasError = false;
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { emailInput.classList.add('invalid'); hasError = true; } else { emailInput.classList.remove('invalid'); }
+            if (password.length < 8) { passwordInput.classList.add('invalid'); hasError = true; } else { passwordInput.classList.remove('invalid'); }
+
+            if (hasError) { showStatus('Please check your email and password (min. 8 characters).', 'error'); return; }
+
+            submitBtn.disabled = true;
+            submitText.textContent = 'Signing in...';
+            const spinner = document.createElement('span'); spinner.className = 'spinner'; submitBtn.appendChild(spinner);
+
+            await new Promise(resolve => setTimeout(resolve, 900));
+
+            submitBtn.removeChild(spinner);
+            submitBtn.disabled = false;
+            submitText.textContent = 'Sign in';
+            showStatus('Email sign-in is not connected to the server yet. Please use Google.', 'error');
+        });
+
+        emailInput.addEventListener('input', () => emailInput.classList.remove('invalid'));
+        passwordInput.addEventListener('input', () => passwordInput.classList.remove('invalid'));
+    </script>
+<script>/*tt-gsi*/
+window.addEventListener('themechange',e=>{try{google.accounts.id.renderButton(document.getElementById('googleBtnSlot'),{theme:e.detail==='light'?'outline':'filled_black',size:'large',width:'100%',text:'continue_with'})}catch(_){}});
+</script></body>
+</html>

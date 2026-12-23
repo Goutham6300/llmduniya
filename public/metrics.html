@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metrics | LLMDuniya Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --surface-2: #18181b;
+      --border: #27272a;
+      --text: #f5f5f5;
+      --text-2: #a1a1aa;
+      --text-3: #71717a;
+      --good: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --info: #3b82f6;
+    }
+    html, body { background: var(--bg); color: var(--text); font-family: 'Inter', system-ui, sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
+    .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+    h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.02em; }
+    h1 span { color: var(--text-3); font-weight: 400; margin-left: 0.5rem; font-size: 1rem; }
+    .controls { display: flex; gap: 0.75rem; align-items: center; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); display: inline-block; margin-right: 0.5rem; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .status-text { color: var(--text-2); font-size: 0.875rem; }
+    button { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font: inherit; font-size: 0.875rem; font-weight: 500; transition: all 0.15s; }
+    button:hover { background: var(--border); }
+    button.primary { background: var(--info); border-color: var(--info); color: white; }
+    button.primary:hover { background: #2563eb; }
+    button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
+    button.danger:hover { background: rgba(239, 68, 68, 0.1); }
+
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; }
+    .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); font-weight: 600; margin-bottom: 0.5rem; }
+    .stat-value { font-size: 1.75rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+    .stat-unit { font-size: 0.875rem; color: var(--text-3); margin-left: 0.25rem; font-weight: 400; }
+    .stat-sub { font-size: 0.75rem; color: var(--text-3); margin-top: 0.25rem; }
+
+    .section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+    .section-title { font-size: 1.05rem; font-weight: 600; }
+    .section-meta { font-size: 0.8rem; color: var(--text-3); }
+
+    .metric-row { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr 1fr; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--border); align-items: center; font-size: 0.875rem; }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-row.head { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-3); font-weight: 600; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    .metric-name { font-family: 'JetBrains Mono', monospace; font-size: 0.82rem; color: var(--text); }
+    .metric-name-small { font-size: 0.72rem; color: var(--text-3); font-family: 'JetBrains Mono', monospace; display: block; margin-top: 2px; }
+    .metric-val { font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+    .metric-val.good { color: var(--good); }
+    .metric-val.warn { color: var(--warn); }
+    .metric-val.bad { color: var(--bad); }
+
+    .empty { text-align: center; padding: 3rem 1rem; color: var(--text-3); font-size: 0.9rem; }
+    .error-banner { background: rgba(239, 68, 68, 0.1); border: 1px solid var(--bad); color: #fecaca; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 0.875rem; }
+
+    .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--text-3); border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 0.5rem; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 900px) {
+      .metric-row { grid-template-columns: 1fr; gap: 0.25rem; padding: 0.6rem; }
+      .metric-row.head { display: none; }
+      .metric-val { text-align: left; }
+      .metric-val::before { content: attr(data-label) ': '; color: var(--text-3); font-family: 'Inter', sans-serif; font-size: 0.75rem; margin-right: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Metrics <span>live</span></h1>
+        <div style="margin-top: 0.5rem;">
+          <span class="status-dot" id="statusDot"></span>
+          <span class="status-text" id="statusText">Connecting…</span>
+        </div>
+      </div>
+      <div class="controls">
+        <a href="#" id="backToAdmin" style="color:var(--text-2);text-decoration:none;font-size:0.875rem;padding:0.5rem 0.8rem;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);display:inline-flex;align-items:center;">← Admin</a>
+        <button onclick="refresh()" id="refreshBtn">Refresh</button>
+        <button class="primary" onclick="toggleAuto()" id="autoBtn">Auto: ON</button>
+        <button class="danger" onclick="resetMetrics()">Reset</button>
+      </div>
+    </header>
+
+    <div id="errorBox" class="error-banner" style="display: none;"></div>
+
+    <div class="summary" id="summary"></div>
+    <div id="sections"></div>
+  </div>
+
+  <script>
+    let autoRefresh = true;
+    let refreshTimer = null;
+    let lastFetch = 0;
+
+    // Dynamically extract ADMIN_PATH from URL (e.g., /c7e4a91f6b20/metrics -> /c7e4a91f6b20)
+    const ADMIN_PATH = window.location.pathname.replace(/\/metrics$/, '');
+    const backBtn = document.getElementById('backToAdmin');
+    if (backBtn) backBtn.href = ADMIN_PATH;
+
+    const thresholds = {
+      time_to_first_byte: { good: 800,  warn: 1500, unit: 'ms' },
+      chat_ttfb:        { good: 800,  warn: 1500, unit: 'ms' },
+      chat_ttft:        { good: 800,  warn: 1500, unit: 'ms' },
+      time_to_complete: { good: 5000, warn: 9000, unit: 'ms' },
+      chat_ttco:        { good: 5000, warn: 9000, unit: 'ms' },
+      latency:          { good: 500,  warn: 2000, unit: 'ms' },
+      chat_latency:     { good: 5000, warn: 9000, unit: 'ms' },
+      agent_latency:    { good: 15000, warn: 30000, unit: 'ms' },
+      chat_pre_stream:  { good: 300,  warn: 800,  unit: 'ms' },
+      db_query:         { good: 20,   warn: 100,  unit: 'ms' },
+      db_query_tx:      { good: 20,   warn: 100,  unit: 'ms' },
+      http_request:     { good: 200,  warn: 800,  unit: 'ms' },
+      client_chat_ttfb: { good: 800,  warn: 1500, unit: 'ms' },
+      client_chat_ttco: { good: 6000, warn: 10000, unit: 'ms' },
+      client_chat_latency: { good: 6000, warn: 10000, unit: 'ms' },
+      client_chat_network: { good: 100, warn: 400, unit: 'ms' },
+      default:          { good: 500,  warn: 2000, unit: 'ms' }
+    };
+
+    const metricLabels = {
+      time_to_first_byte: 'Time to First Byte (TTFB)',
+      chat_ttfb: 'Time to First Byte (Chat)',
+      chat_ttft: 'Time to First Token (TTFT)',
+      time_to_complete: 'Time to Complete (TTCO)',
+      chat_ttco: 'Time to Complete (Chat)',
+      latency: 'Overall Request Latency',
+      chat_latency: 'Chat Total Latency',
+      agent_latency: 'Autonomous Agent Latency',
+      chat_pre_stream: 'Pre-Stream Processing Latency',
+      client_chat_ttfb: 'Client Time to First Byte (Browser)',
+      client_chat_ttco: 'Client Time to Complete (Browser)',
+      client_chat_latency: 'Client Total Latency (Browser)',
+      client_chat_network: 'Client Network Latency',
+      db_query: 'Database Query Latency',
+      db_query_tx: 'Database Transaction Query Latency',
+      http_request: 'HTTP Request Latency'
+    };
+
+    function formatMs(n) {
+      if (n === null || n === undefined) return '—';
+      if (n < 1000) return `${Math.round(n)}ms`;
+      return `${(n / 1000).toFixed(2)}s`;
+    }
+
+    function classify(name, value) {
+      const t = thresholds[name] || thresholds.default;
+      if (value === null || value === undefined) return '';
+      if (value < t.good) return 'good';
+      if (value < t.warn) return 'warn';
+      return 'bad';
+    }
+
+    function setStatus(ok, text) {
+      const dot = document.getElementById('statusDot');
+      const label = document.getElementById('statusText');
+      dot.style.background = ok ? 'var(--good)' : 'var(--bad)';
+      label.textContent = text;
+    }
+
+    function showError(msg) {
+      const box = document.getElementById('errorBox');
+      box.textContent = msg;
+      box.style.display = 'block';
+    }
+
+    function hideError() {
+      document.getElementById('errorBox').style.display = 'none';
+    }
+
+    function renderSummary(data) {
+      const stats = data.stats || {};
+      const pick = (name) => stats[name] || {};
+      
+      const ttfbObj = pick('time_to_first_byte').count ? pick('time_to_first_byte')
+        : (pick('chat_ttfb').count ? pick('chat_ttfb')
+        : (pick('chat_ttft').count ? pick('chat_ttft') : pick('client_chat_ttfb')));
+      const ttfbVal = ttfbObj.p95;
+      const ttfbCount = ttfbObj.count || 0;
+
+      const ttcoObj = pick('time_to_complete').count ? pick('time_to_complete')
+        : (pick('chat_ttco').count ? pick('chat_ttco') : pick('client_chat_ttco'));
+      const ttcoVal = ttcoObj.p95;
+      const ttcoCount = ttcoObj.count || 0;
+
+      const latObj = pick('chat_latency').count ? pick('chat_latency')
+        : (pick('latency').count ? pick('latency') : pick('http_request'));
+      const latVal = latObj.p95;
+      const latCount = latObj.count || 0;
+
+      const cards = [
+        { label: 'Time to First Byte (p95)', value: formatMs(ttfbVal), sub: `${ttfbCount} samples`, metric: 'time_to_first_byte', valueRaw: ttfbVal },
+        { label: 'Time to Complete (p95)', value: formatMs(ttcoVal), sub: `${ttcoCount} samples`, metric: 'time_to_complete', valueRaw: ttcoVal },
+        { label: 'Latency (p95)', value: formatMs(latVal), sub: `${latCount} samples`, metric: 'latency', valueRaw: latVal },
+        { label: 'Pre-stream (p95)', value: formatMs((pick('chat_pre_stream').p95)), sub: `${pick('chat_pre_stream').count || 0} samples`, metric: 'chat_pre_stream', valueRaw: pick('chat_pre_stream').p95 },
+        { label: 'DB Query (p95)', value: formatMs((pick('db_query').p95)), sub: `${pick('db_query').count || 0} queries`, metric: 'db_query', valueRaw: pick('db_query').p95 },
+        { label: 'Uptime', value: formatUptime(data.uptime_seconds), sub: `${data.memory_mb || 0} MB heap` },
+      ];
+
+      const el = document.getElementById('summary');
+      el.innerHTML = cards.map(c => {
+        const cls = c.metric ? classify(c.metric, c.valueRaw) : '';
+        return `
+          <div class="stat-card">
+            <div class="stat-label">${c.label}</div>
+            <div class="stat-value ${cls}">${c.value}</div>
+            <div class="stat-sub">${c.sub}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatUptime(sec) {
+      if (!sec) return '—';
+      if (sec < 60) return `${sec}s`;
+      if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+      if (sec < 86400) return `${Math.floor(sec / 3600)}h ${Math.floor((sec % 3600) / 60)}m`;
+      return `${Math.floor(sec / 86400)}d ${Math.floor((sec % 86400) / 3600)}h`;
+    }
+
+    function renderSections(data) {
+      const stats = data.stats || {};
+      const groups = {
+        'Core Timing & Streaming': [
+          'time_to_first_byte',
+          'time_to_complete',
+          'latency',
+          'chat_ttfb',
+          'chat_ttft',
+          'chat_ttco',
+          'chat_latency',
+          'chat_pre_stream',
+          'agent_latency'
+        ],
+        'Client Browser Performance': [
+          'client_time_to_first_byte',
+          'client_chat_ttfb',
+          'client_time_to_complete',
+          'client_chat_ttco',
+          'client_chat_latency',
+          'client_latency',
+          'client_chat_network',
+          'client_chat_click'
+        ],
+        'Database Queries': [
+          'db_query',
+          'db_query_tx',
+          'db_error'
+        ],
+        'HTTP Requests': [
+          'http_request'
+        ],
+      };
+
+      const el = document.getElementById('sections');
+      let html = '';
+
+      for (const [title, names] of Object.entries(groups)) {
+        const rows = names.filter(n => stats[n]).map(n => {
+          const s = stats[n];
+          if (!s) return '';
+          const friendlyName = metricLabels[n] || n.replace(/_/g, ' ');
+          return `
+            <div class="metric-row">
+              <div>
+                <div class="metric-name" style="font-weight:600;font-family:'Inter',system-ui,sans-serif;">${escapeHtml(friendlyName)}</div>
+                <div class="metric-name-small">${n} · n=${s.count}</div>
+              </div>
+              <div class="metric-val" data-label="min">${formatMs(s.min)}</div>
+              <div class="metric-val" data-label="avg">${formatMs(s.avg)}</div>
+              <div class="metric-val" data-label="p50">${formatMs(s.p50)}</div>
+              <div class="metric-val ${classify(n, s.p95)}" data-label="p95">${formatMs(s.p95)}</div>
+              <div class="metric-val" data-label="p99">${formatMs(s.p99)}</div>
+              <div class="metric-val" data-label="max">${formatMs(s.max)}</div>
+            </div>
+          `;
+        }).join('');
+
+        if (!rows) continue;
+
+        html += `
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">${title}</div>
+            </div>
+            <div class="metric-row head">
+              <div>Metric</div>
+              <div style="text-align: right;">Min</div>
+              <div style="text-align: right;">Avg</div>
+              <div style="text-align: right;">p50</div>
+              <div style="text-align: right;">p95</div>
+              <div style="text-align: right;">p99</div>
+              <div style="text-align: right;">Max</div>
+            </div>
+            ${rows}
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = `<div class="section"><div class="empty">No chat metrics collected yet. Send a chat message to start.</div></div>`;
+      }
+
+      el.innerHTML = html;
+    }
+
+        if (!rows) continue;
+
+        html += `
+          <div class="section">
+            <div class="section-header">
+              <div class="section-title">${title}</div>
+            </div>
+            <div class="metric-row head">
+              <div>Metric</div>
+              <div style="text-align: right;">Min</div>
+              <div style="text-align: right;">Avg</div>
+              <div style="text-align: right;">p50</div>
+              <div style="text-align: right;">p95</div>
+              <div style="text-align: right;">p99</div>
+              <div style="text-align: right;">Max</div>
+            </div>
+            ${rows}
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = `<div class="section"><div class="empty">No metrics collected yet. Send a chat message to start.</div></div>`;
+      }
+
+      el.innerHTML = html;
+    }
+
+    async function refresh() {
+      try {
+        const start = performance.now();
+        const res = await fetch(ADMIN_PATH + '/api/metrics', { credentials: 'include' });
+        
+        if (res.status === 401) {
+          setStatus(false, 'Not authenticated — redirecting');
+          setTimeout(() => window.location.href = '/login', 1200);
+          return;
+        }
+        if (res.status === 404) {
+          setStatus(false, 'Metrics endpoint not found — is ADMIN_PATH set?');
+          showError(`Cannot find ${ADMIN_PATH}/api/metrics. Make sure you added the route in server.js.`);
+          return;
+        }
+        if (!res.ok) {
+          setStatus(false, `HTTP ${res.status}`);
+          showError(`Failed to fetch metrics: ${res.status} ${res.statusText}`);
+          return;
+        }
+        const data = await res.json();
+        lastFetch = Date.now();
+        const latency = Math.round(performance.now() - start);
+        hideError();
+        setStatus(true, `Live · updated ${latency}ms ago · auto-refresh ${autoRefresh ? 'on' : 'off'}`);
+        renderSummary(data);
+        renderSections(data);
+      } catch (err) {
+        setStatus(false, 'Network error');
+        showError(`Network error: ${err.message}`);
+      }
+    }
+
+    async function resetMetrics() {
+      if (!confirm('Reset all in-memory metrics? This cannot be undone.')) return;
+      try {
+        const res = await fetch(ADMIN_PATH + '/api/metrics/reset', { method: 'POST', credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (res.ok) {
+          await refresh();
+        } else {
+          showError(`Reset failed: HTTP ${res.status}`);
+        }
+      } catch (err) {
+        showError(`Reset error: ${err.message}`);
+      }
+    }
+
+    function toggleAuto() {
+      autoRefresh = !autoRefresh;
+      const btn = document.getElementById('autoBtn');
+      btn.textContent = `Auto: ${autoRefresh ? 'ON' : 'OFF'}`;
+      if (autoRefresh) {
+        refreshTimer = setInterval(refresh, 5000);
+      } else {
+        clearInterval(refreshTimer);
+      }
+    }
+
+    // Init
+    refresh();
+    refreshTimer = setInterval(refresh, 5000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Playground | LLMDuniya</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@500;600&family=Roboto:wght@400;500;700&family=Roboto+Mono&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <link rel="stylesheet" href="/app.css">
+    <link rel="stylesheet" href="/dashboard.css">
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body class="app-shell app-shell-fill">
+
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <div class="main-content">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <a href="/" class="logo-link">
+                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="width: 32px; height: 32px;">
+                        <defs>
+                            <linearGradient id="logoGradDash" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#6366f1" />
+                                <stop offset="100%" stop-color="#a78bfa" />
+                            </linearGradient>
+                            <filter id="glowDash" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+                        <path d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z" fill="none" stroke="url(#logoGradDash)" stroke-width="5" stroke-linejoin="round" />
+                        <path d="M42 30 L42 70 M42 30 Q68 30 68 50 Q68 70 42 70" fill="none" stroke="#f5f5f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="72" cy="35" r="5" fill="#a78bfa" filter="url(#glowDash)" />
+                        <circle cx="25" cy="65" r="4" fill="#6366f1" filter="url(#glowDash)" />
+                        <circle cx="60" cy="50" r="6" fill="#f5f5f5" />
+                    </svg>
+                    <div class="logo-text">LLM<span>Duniya</span></div>
+                </a>
+            </div>
+
+            <div class="sidebar-nav">
+                <a href="/">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                    Home
+                </a>
+                <a href="/playground" class="active">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    Playground
+                </a>
+                <a href="/agent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                    Agent Workspace
+                </a>
+                <a href="/usage">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    Usage
+                </a>
+                <a href="/pricing">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                    Pricing
+                </a>
+                <a href="/api-keys">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                    API Keys
+                </a>
+            </div>
+
+            <div class="history-section">
+                <div class="history-header">
+                    <span class="history-title">History</span>
+                    <button class="btn-new-chat-sidebar" onclick="createNewChat()" title="New Chat">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="history-list" id="historyList">
+                    <div class="skeleton-loader skeleton-history-line"></div>
+                    <div class="skeleton-loader skeleton-history-line"></div>
+                    <div class="skeleton-loader skeleton-history-line"></div>
+                    <div class="skeleton-loader skeleton-history-line"></div>
+                    <div class="skeleton-loader skeleton-history-line"></div>
+                </div>
+            </div>
+
+            <div class="sidebar-footer" id="userProfileMini"></div>
+        </aside>
+
+        <main class="chat-area" id="chatArea">
+            <div class="top-bar">
+                <div class="top-left">
+                    <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                    </button>
+                    <div class="top-title">Playground</div>
+                </div>
+                
+                <div class="top-right">
+                    <div id="userStatusWidget"></div>
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="empty-state" id="emptyState"></div>
+            </div>
+
+            <div class="input-container">
+                <div class="input-wrapper" id="inputWrapper">
+                    
+                    <div class="image-preview-container" id="imagePreviewContainer">
+                        <img src="" id="imagePreview" class="image-preview" alt="Upload preview">
+                        <button class="remove-image" id="removeImageBtn" title="Remove image">✕</button>
+                    </div>
+
+                    <div id="liveSpeech" class="live-speech" aria-live="polite" aria-atomic="false">
+                        <p class="caption-line"><span id="captionDone" class="caption-done"></span><span id="captionNow" class="caption-now"></span></p>
+                        <p class="caption-hint" id="captionHint"><span class="listen-dot" aria-hidden="true"></span>Listening</p>
+                    </div>
+                    <textarea id="chatInput" class="chat-input" placeholder="Message LLMDuniya..." rows="1"></textarea>
+                    
+                    <div class="input-controls">
+                        <div class="left-controls">
+                            <input type="file" id="imageUpload" accept="image/*" hidden>
+                            <button class="btn-attach" id="attachBtn" title="Attach Image">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
+                            </button>
+                            <div class="model-selector">
+                                <select id="modelSelect">
+                                    <optgroup label="OpenAI">
+                                        <option value="gpt-6-astra">GPT-6 Astra</option>
+                                        <option value="gpt-6.1-sol">GPT-6.1 Sol</option>
+                                        <option value="gpt-6-luna">GPT-6 Luna</option>
+                                        <option value="gpt-4o">GPT-4o</option>
+                                        <option value="gpt-4o-mini">GPT-4o Mini</option>
+                                    </optgroup>
+                                    <optgroup label="Anthropic">
+                                        <option value="claude-sonnet-5.5">Claude Sonnet 5.5</option>
+                                        <option value="claude-haiku-5.5">Claude Haiku 5.5</option>
+                                        <option value="claude-opus-5.5">Claude Opus 5.5</option>
+                                    </optgroup>
+                                    <optgroup label="DeepSeek">
+                                        <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
+                                        <option value="deepseek-flash">DeepSeek Flash</option>
+                                    </optgroup>
+                                    <optgroup label="Grok">
+                                        <option value="grok-4.7">Grok 4.7</option>
+                                        <option value="grok-4.3">Grok 4.3</option>
+                                        <option value="grok-build">Grok Build</option>
+                                    </optgroup>
+                                    <optgroup label="Gemini">
+                                        <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
+                                        <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+                                        <option value="gemini-3.1-pro">Gemini 3.1 Pro</option>
+                                    </optgroup>
+                                    <optgroup label="Local">
+                                         <option value="local-qwen">Local Qwen 2.5 (Free)</option>
+                                    </optgroup>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="prompt-actions">
+                            <button type="button" class="btn-settings-toggle" id="prefsBtn" title="AI behavior settings" aria-haspopup="dialog" aria-controls="prefsModal">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                            </button>
+                            <div class="speech-slot">
+                                <span class="speech-ring" aria-hidden="true"></span>
+                                <span class="speech-ring delay" aria-hidden="true"></span>
+                                <button class="btn-speech" id="micBtn" type="button" title="Speech" aria-label="Speech">
+                                    <svg class="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                                    <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
+                                </button>
+                            </div>
+                            <button class="speech-cancel" id="speechCancel" type="button">Cancel</button>
+                            <button class="btn-send" id="sendBtn" title="Send Message">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="12" y1="19" x2="12" y2="5"></line>
+                                <polyline points="5 12 12 5 19 12"></polyline>
+                            </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="prefs-backdrop" id="prefsModal" role="dialog" aria-modal="true" aria-labelledby="prefsTitle">
+        <div class="prefs-card">
+            <div class="prefs-head">
+                <h3 id="prefsTitle">AI behavior</h3>
+                <button type="button" class="prefs-close" id="prefsClose" aria-label="Close settings">✕</button>
+            </div>
+            <p class="prefs-hint">Saved over the network. The next reply in this chat uses these rules.</p>
+            <div class="prefs-group">
+                <label for="prefsReasoning">Reasoning mode</label>
+                <select id="prefsReasoning">
+                    <option value="default">Standard (fast)</option>
+                    <option value="deep">Deep reasoning (show logic)</option>
+                </select>
+            </div>
+            <div class="prefs-group">
+                <label for="prefsFormat">Output format</label>
+                <select id="prefsFormat">
+                    <option value="markdown">Markdown (rich text)</option>
+                    <option value="json">JSON (strict data)</option>
+                    <option value="concise">Concise (bullet points)</option>
+                </select>
+            </div>
+            <div class="prefs-group">
+                <label for="prefsStyle">Response style</label>
+                <select id="prefsStyle">
+                    <option value="balanced">Balanced</option>
+                    <option value="professional">Professional</option>
+                    <option value="creative">Creative</option>
+                </select>
+            </div>
+            <p class="prefs-status" id="prefsStatus" aria-live="polite"></p>
+            <button type="button" class="prefs-save" id="prefsSave">Save preferences</button>
+        </div>
+    </div>
+
+    <div id="micNotice" class="mic-notice" role="dialog" aria-modal="true" aria-labelledby="micNoticeTitle" hidden>
+        <div class="mic-notice-card">
+            <h2 id="micNoticeTitle">Turn the microphone on</h2>
+            <p id="micNoticeText">The microphone is off. Allow the microphone notification for this site, then click speech again.</p>
+            <div class="mic-notice-actions">
+                <button type="button" class="mic-notice-dismiss" id="micNoticeClose">Not now</button>
+                <button type="button" class="mic-notice-retry" id="micNoticeRetry">Turn on</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/dashboard.js"></script>
+
+</body>
+</html>

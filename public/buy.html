@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Buy | LLMDuniya</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <link rel="stylesheet" href="/app.css">
+    <style>
+        body { min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Navigation */
+        .topbar { height: 64px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; flex-shrink: 0; width: 100%; }
+        .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text-primary); font-weight: 700; font-size: 1.15rem; }
+        .logo-svg { width: 34px; height: 34px; }
+        .brand-name { background: linear-gradient(135deg, #fff, var(--accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links { display: flex; gap: 1.5rem; }
+        .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: 0.15s; }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-links a.active { color: var(--primary-hover); }
+
+        /* Main Container */
+        .pricing-container { max-width: 1200px; margin: 0 auto; padding: 5rem 2rem; flex: 1; width: 100%; }
+        .header { text-align: center; margin-bottom: 4rem; }
+        .header h1 { font-size: 3rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 1rem; }
+        .header p { color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+
+        /* Grid & Cards */
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; max-width: 900px; margin: 0 auto; width: 100%; }
+        .plan-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 24px; padding: 2.5rem; display: flex; flex-direction: column; position: relative; transition: 0.3s; width: 100%; }
+        .plan-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .plan-card.institutional { border-color: var(--primary); box-shadow: 0 0 50px rgba(99, 102, 241, 0.1); }
+        .popular-badge { position: absolute; top: 0; right: 0; background: var(--primary); color: white; font-size: 0.7rem; font-weight: 700; padding: 0.4rem 1.2rem; border-bottom-left-radius: 16px; }
+
+        .plan-name { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .plan-desc { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 2rem; min-height: 40px; }
+        
+        /* Input UI */
+        .custom-input-container { background: var(--bg-base); border: 2px solid var(--border); border-radius: 16px; padding: 1rem 1.5rem; display: flex; align-items: center; margin-bottom: 1.5rem; transition: 0.3s; cursor: text; width: 100%; overflow: hidden; }
+        .custom-input-container:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15); }
+        .currency-symbol { font-size: 2.5rem; font-weight: 500; color: var(--text-muted); margin-right: 0.5rem; transition: 0.3s; font-family: var(--font-num); letter-spacing: -0.04em; }
+        .custom-input-container:focus-within .currency-symbol { color: var(--primary); }
+        
+        .custom-amount-input { background: transparent; border: none; color: #f5f5f5; font-size: 2.6rem; font-weight: 500; font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.045em; outline: none; width: 100%; min-width: 0; }
+        .custom-amount-input::-webkit-outer-spin-button, .custom-amount-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .custom-amount-input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+
+        .quick-amounts { display: flex; gap: 0.5rem; margin-bottom: 2rem; flex-wrap: wrap; width: 100%; }
+        .quick-btn { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); padding: 0.6rem 1rem; border-radius: 8px; font-family: inherit; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: 0.2s; flex: 1; white-space: nowrap; }
+        .quick-btn:hover { background: rgba(99, 102, 241, 0.1); border-color: var(--primary); color: var(--primary-hover); }
+
+        .features-list { list-style: none; margin-bottom: 2rem; flex: 1; }
+        .features-list li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-primary); }
+        .features-list li svg { width: 18px; height: 18px; color: var(--primary); flex-shrink: 0; }
+        
+        .btn-plan { width: 100%; padding: 1.2rem; border-radius: 12px; font-weight: 700; font-size: 1.05rem; font-family: inherit; cursor: pointer; transition: 0.3s; border: none; display: flex; justify-content: center; align-items: center; }
+        .btn-primary-plan { background: var(--primary); color: white; }
+        .btn-primary-plan:hover { background: var(--primary-hover); box-shadow: 0 0 25px rgba(99, 102, 241, 0.5); transform: translateY(-2px); }
+        .btn-outline-plan { background: transparent; color: var(--text-primary); border: 2px solid var(--border); }
+        .btn-outline-plan:hover { background: var(--bg-elevated); border-color: var(--text-muted); }
+
+        /* 🔥 MOBILE RESPONSIVENESS */
+        @media (max-width: 768px) {
+            .topbar { padding: 0 1rem; }
+            .nav-links { display: none; } /* Hide navbar links on mobile */
+            
+            .pricing-container { padding: 2rem 1rem; width: 100%; overflow: hidden; }
+            .header { margin-bottom: 2rem; }
+            .header h1 { font-size: 2rem; }
+            .header p { font-size: 0.95rem; padding: 0 0.5rem; }
+            
+            /* Force single column */
+            .pricing-grid { grid-template-columns: 1fr; gap: 1.5rem; width: 100%; } 
+            .plan-card { padding: 1.5rem; border-radius: 16px; width: 100%; }
+            
+            /* Scale down fonts so they don't break the flexbox */
+            .currency-symbol { font-size: 1.8rem; }
+            .custom-amount-input { font-size: 1.8rem; }
+            .custom-input-container { padding: 0.8rem 1rem; }
+            
+            .plan-name { font-size: 1.25rem; }
+            .btn-plan { padding: 1rem; font-size: 1rem; }
+            .quick-btn { font-size: 0.8rem; padding: 0.5rem; }
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+
+    <header class="topbar">
+        <a href="/" class="brand">
+            <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366f1" /><stop offset="100%" stop-color="#a78bfa" /></linearGradient></defs>
+                <path d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z" fill="none" stroke="url(#logoGrad)" stroke-width="5" stroke-linejoin="round" />
+                <path d="M42 30 L42 70 M42 30 Q68 30 68 50 Q68 70 42 70" fill="none" stroke="#f5f5f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">LLMDuniya</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/">Home</a>
+            <a href="/pricing">Pricing</a>
+            <a href="/buy" class="active">Buy</a>
+            <a href="/playground">Playground</a>
+        </nav>
+    </header>
+
+    <main class="pricing-container">
+        <div class="header">
+            <h1>Buy wallet credit</h1>
+            <p>Pay in INR with UPI or card. Token rates stay on the <a href="/pricing" style="color:#818cf8">pricing page</a>. Then open the <a href="/playground" style="color:#818cf8">playground</a>.</p>
+        </div>
+
+        <div class="pricing-grid">
+            <!-- Custom Top-up -->
+            <div class="plan-card">
+                <div class="plan-name">Personal Wallet</div>
+                <div class="plan-desc">Enter any amount to load into your wallet. Minimum ₹100.</div>
+                
+                <div class="custom-input-container" onclick="document.getElementById('customAmount').focus()">
+                    <span class="currency-symbol">₹</span>
+                    <input type="number" id="customAmount" class="custom-amount-input" placeholder="0" min="100">
+                </div>
+
+                <div class="quick-amounts">
+                    <button class="quick-btn" onclick="setAmount(500)">+ ₹500</button>
+                    <button class="quick-btn" onclick="setAmount(1000)">+ ₹1,000</button>
+                    <button class="quick-btn" onclick="setAmount(2000)">+ ₹2,000</button>
+                </div>
+
+                <ul class="features-list">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> All 10 models on one INR wallet</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> 30% all-in markup, not a 50% reseller markup</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Balance never expires</li>
+                </ul>
+                <button class="btn-plan btn-primary-plan" onclick="loadCustomAmount()">Proceed to Pay</button>
+            </div>
+
+            <!-- Institutional Top-up -->
+            <div class="plan-card institutional">
+                <div class="popular-badge">COLLEGES</div>
+                <div class="plan-name">Institutional</div>
+                <div class="plan-desc">Bulk load for colleges. .edu / .ac.in accounts spend from credits. Same 30% token rate.</div>
+                
+                <div class="custom-input-container" style="border-color: var(--primary);">
+                    <span class="currency-symbol" style="color: var(--primary);">₹</span>
+                    <div class="custom-amount-input" style="color: var(--primary);">50,000</div>
+                </div>
+
+                <ul class="features-list">
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Up to 20 API keys</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Dedicated support</li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Custom invoicing for colleges</li>
+                </ul>
+                <button class="btn-plan btn-outline-plan" onclick="payWithRazorpay(50000)">Load ₹50,000</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function setAmount(amount) {
+            document.getElementById('customAmount').value = amount;
+        }
+
+        async function loadCustomAmount() {
+            const amount = parseInt(document.getElementById('customAmount').value);
+            if (!amount || amount < 100) {
+                alert('Please enter a valid amount (Minimum ₹100).');
+                return;
+            }
+            
+            const authCheck = await fetch('/auth/me', { credentials: 'include' });
+            if (!authCheck.ok) {
+                window.location.href = '/login';
+                return;
+            }
+            payWithRazorpay(amount);
+        }
+
+        async function payWithRazorpay(amountInRupees) {
+            try {
+                const res = await fetch('/api/payment/create-order', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest' 
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ amount: amountInRupees })
+                });
+                
+                const data = await res.json();
+                if (data.error) { alert(data.error); return; }
+
+                const options = {
+                    key: data.key_id,
+                    amount: data.order.amount,
+                    currency: "INR",
+                    name: "LLMDuniya",
+                    description: `Wallet Top-up ₹${amountInRupees}`,
+                    order_id: data.order.id,
+                    handler: async function (response) {
+                        const verifyRes = await fetch('/api/payment/verify', {
+                            method: 'POST',
+                            headers: { 
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            credentials: 'include',
+                            body: JSON.stringify({
+                                razorpay_order_id: response.razorpay_order_id,
+                                razorpay_payment_id: response.razorpay_payment_id,
+                                razorpay_signature: response.razorpay_signature
+                            })
+                        });
+                        
+                        const verifyData = await verifyRes.json();
+                        if (verifyData.success) {
+                            alert(`Successfully loaded ₹${amountInRupees}!`);
+                            window.location.href = '/playground';
+                        } else {
+                            alert('Payment verification failed: ' + (verifyData.error || 'Unknown error'));
+                        }
+                    },
+                    theme: { color: "#6366f1" }
+                };
+                new Razorpay(options).open();
+            } catch (err) {
+                console.error(err);
+                alert('Something went wrong connecting to the server.');
+            }
+        }
+        document.querySelectorAll('a[href="/playground"]').forEach(link => {
+            link.addEventListener('click', () => sessionStorage.setItem('llmduniya-resume-chat', '1'));
+        });
+    </script>
+</body>
+</html>

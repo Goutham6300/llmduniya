@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings | LLMDuniya</title>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/app.css">
+    <style>
+        body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .settings-container { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem; width: 100%; max-width: 500px; }
+        .back-link { justify-content: center; width: 100%; }
+        h2 { margin-bottom: 1.5rem; font-weight: 500; }
+        .setting-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-secondary); }
+        select { width: 100%; padding: 0.75rem; background: var(--bg-base); border: 1px solid var(--border); color: white; border-radius: 8px; outline: none; font-family: inherit; }
+        select:focus { border-color: var(--primary); }
+        .btn-save { width: 100%; padding: 0.8rem; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; margin-top: 1rem; transition: 0.2s; }
+        .btn-save:hover { background: #818cf8; }
+        .back-link { display: block; text-align: center; margin-top: 1.5rem; color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; }
+        .back-link:hover { color: white; }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="settings-container">
+        <h2>AI Behavior Settings</h2>
+        
+        <div class="setting-group">
+            <label for="reasoning">Reasoning Mode</label>
+            <select id="reasoning">
+                <option value="default">Standard (Fast)</option>
+                <option value="deep">Deep Reasoning (Show logic)</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label for="format">Output Format</label>
+            <select id="format">
+                <option value="markdown">Markdown (Rich Text)</option>
+                <option value="json">JSON (Strict data)</option>
+                <option value="concise">Concise (Bullet points)</option>
+            </select>
+        </div>
+
+        <div class="setting-group">
+            <label for="style">Response Style</label>
+            <select id="style">
+                <option value="balanced">Balanced</option>
+                <option value="professional">Professional</option>
+                <option value="creative">Creative</option>
+            </select>
+        </div>
+
+        <button class="btn-save" onclick="saveSettings()">Save Preferences</button>
+        <a href="/playground" class="back-link" onclick="sessionStorage.setItem('llmduniya-resume-chat','1')">
+            <span class="back-full">← Back to Playground</span>
+            <span class="back-short">← Back</span>
+        </a>
+    </div>
+
+    <script>
+        fetch('/api/preferences', { credentials: 'include' })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('reasoning').value = data.reasoning_mode;
+                document.getElementById('format').value = data.output_format;
+                document.getElementById('style').value = data.response_style;
+            });
+
+        function saveSettings() {
+            const prefs = {
+                reasoning_mode: document.getElementById('reasoning').value,
+                output_format: document.getElementById('format').value,
+                response_style: document.getElementById('style').value
+            };
+
+            fetch('/api/preferences', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'include',
+                body: JSON.stringify(prefs)
+            })
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) throw new Error(data.error || 'Could not save preferences');
+                sessionStorage.setItem('llmduniya-resume-chat', '1');
+                window.location.href = '/playground';
+            })
+            .catch((err) => {
+                alert(err.message || 'Could not save preferences');
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LLMDuniya | Every Model. One Key.</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Inter:wght@500;600&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #6366f1; --primary-hover: #818cf8; --accent: #a78bfa;
+            --text-primary: #f5f5f5; --text-secondary: #a1a1aa; --text-muted: #71717a;
+            --border: #27272a; --bg-base: #0a0a0a; --bg-surface: #111111; --bg-elevated: #18181b;
+            --font-google: 'Google Sans', 'Roboto', system-ui, -apple-system, sans-serif;
+            --font-num: 'Inter', system-ui, sans-serif;
+        }
+        
+        html, body {
+            overflow-x: hidden;
+            width: 100%;
+            max-width: 100vw;
+        }
+
+        body { font-family: var(--font-google); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+        
+        /* Navigation */
+        .topbar { height: 64px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(1rem, 4vw, 2rem); position: sticky; top: 0; z-index: 50; width: 100%; }
+        .brand { display: flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--text-primary); font-family: var(--font-google); font-weight: 700; font-size: clamp(1.05rem, 0.4vw + 0.95rem, 1.25rem); letter-spacing: -0.02em; }
+        .logo-svg { width: 34px; height: 34px; flex-shrink: 0; }
+        .brand-name { font-family: var(--font-google); font-weight: 700; letter-spacing: -0.03em; background: linear-gradient(135deg, #fff, var(--accent)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-links { display: flex; gap: clamp(0.9rem, 2vw, 1.5rem); }
+        .nav-links a { color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.15s; }
+        .nav-links a:hover { color: var(--text-primary); }
+        .nav-links a.active { color: var(--primary-hover); }
+
+        /* Hero */
+        .hero { text-align: center; padding: clamp(2.75rem, 8vw, 6rem) clamp(1rem, 4vw, 2rem) clamp(2rem, 5vw, 4rem); max-width: min(900px, 100%); margin: 0 auto; position: relative; width: 100%; }
+        .hero::before { content: ''; position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 600px; height: 400px; background: radial-gradient(ellipse at center, rgba(99,102,241,0.15) 0%, transparent 70%); pointer-events: none; z-index: -1; }
+        .hero h1 { font-size: clamp(1.85rem, 5.6vw + 0.4rem, 4rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; margin-bottom: clamp(0.9rem, 2.2vw, 1.5rem); text-wrap: balance; word-spacing: 0.04em; }
+        .hero h1 .highlight { background: linear-gradient(135deg, #818cf8, #c4b5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .hero p { font-size: clamp(0.95rem, 0.55vw + 0.82rem, 1.2rem); color: var(--text-secondary); line-height: 1.65; max-width: 38rem; margin: 0 auto clamp(1.5rem, 3vw, 2.5rem); text-wrap: pretty; word-spacing: 0.02em; }
+        .btn-hero { background: var(--primary); color: white; padding: 1rem clamp(1.4rem, 4vw, 2.5rem); border-radius: 10px; text-decoration: none; font-weight: 600; font-size: clamp(0.95rem, 0.3vw + 0.9rem, 1.05rem); transition: 0.2s; display: inline-block; }
+        .btn-hero:hover { background: var(--primary-hover); box-shadow: 0 8px 30px rgba(99, 102, 241, 0.4); transform: translateY(-2px); }
+
+        /* Logo Scroller */
+        .logo-scroller { width: 100%; overflow: hidden; padding: clamp(1rem, 2.5vw, 1.5rem) 0; margin-bottom: clamp(1.25rem, 3vw, 2rem); mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); -webkit-mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent); }
+        .logo-track { display: flex; align-items: center; gap: clamp(1.5rem, 4.5vw, 3.5rem); width: max-content; animation: scroll 25s linear infinite; }
+        .logo-track:hover { animation-play-state: paused; }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        .logo-item { display: flex; align-items: center; gap: 0.7rem; color: var(--text-secondary); font-weight: 600; font-size: clamp(0.85rem, 0.3vw + 0.8rem, 1rem); letter-spacing: 0.01em; transition: opacity 0.3s, color 0.3s; white-space: nowrap; }
+        .logo-item svg { width: 32px; height: 32px; flex-shrink: 0; overflow: visible; display: block; }
+        .logo-item:hover { color: var(--text-primary); }
+
+        /* Pricing Section */
+        .pricing-section { padding: clamp(3rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem); background: var(--bg-surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); width: 100%; }
+        .section-header { text-align: center; margin-bottom: clamp(2rem, 5vw, 4rem); padding-inline: 0.25rem; }
+        .section-header h2 { font-size: clamp(1.55rem, 2.4vw + 0.9rem, 2.5rem); font-weight: 700; letter-spacing: -0.03em; margin-bottom: 0.85rem; line-height: 1.2; text-wrap: balance; }
+        .section-header p { color: var(--text-secondary); font-size: clamp(0.95rem, 0.4vw + 0.85rem, 1.1rem); line-height: 1.6; text-wrap: pretty; max-width: 40rem; margin-inline: auto; }
+        
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem; max-width: 900px; margin: 0 auto; width: 100%; }
+        .plan-card { background: var(--bg-base); border: 1px solid var(--border); border-radius: 24px; padding: 2.5rem; display: flex; flex-direction: column; transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; position: relative; overflow: hidden; width: 100%; }
+        .plan-card:hover { transform: translateY(-5px); border-color: var(--text-muted); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .plan-card.institutional { border-color: var(--primary); box-shadow: 0 0 50px rgba(99, 102, 241, 0.1); }
+        .popular-badge { position: absolute; top: 0; right: 0; background: var(--primary); color: white; font-size: 0.7rem; font-weight: 700; padding: 0.4rem 1.2rem; border-bottom-left-radius: 16px; letter-spacing: 0.05em; }
+
+        .plan-name { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.5rem; }
+        .plan-desc { color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 2rem; min-height: 40px; line-height: 1.5; }
+        
+        .features-list { list-style: none; margin-bottom: 2rem; flex: 1; }
+        .features-list li { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.95rem; color: var(--text-primary); }
+        .features-list li svg { width: 18px; height: 18px; color: var(--primary); flex-shrink: 0; }
+        
+        .btn-plan { width: 100%; padding: 1.2rem; border-radius: 12px; font-weight: 700; font-size: 1.05rem; font-family: inherit; cursor: pointer; transition: 0.3s; border: none; display: flex; justify-content: center; align-items: center; text-decoration: none; }
+        .btn-primary-plan { background: var(--primary); color: white; }
+        .btn-primary-plan:hover { background: var(--primary-hover); box-shadow: 0 0 25px rgba(99, 102, 241, 0.5); transform: translateY(-2px); }
+        .btn-outline-plan { background: transparent; color: var(--text-primary); border: 2px solid var(--border); }
+        .btn-outline-plan:hover { background: var(--bg-elevated); border-color: var(--text-muted); }
+
+        /* Token Matrix */
+        .token-matrix-section { padding: clamp(3rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem); background: var(--bg-base); border-top: 1px solid var(--border); width: 100%; }
+        .matrix-container { max-width: 1000px; margin: 0 auto; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 16px; overflow-x: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .token-table { width: 100%; border-collapse: collapse; text-align: left; min-width: 700px; }
+        .token-table th { background: var(--bg-elevated); color: var(--text-primary); padding: 1.2rem 1rem; font-size: 0.85rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        .token-table td { padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.95rem; color: var(--text-secondary); }
+        .token-table tr:last-child td { border-bottom: none; }
+        .token-table tr:hover td { background: rgba(255,255,255,0.02); }
+        
+        .model-badge { display: inline-flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--text-primary); }
+        .model-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); }
+        
+        .badge-cheap { background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+        .badge-premium { background: rgba(167, 139, 250, 0.1); color: var(--accent); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }
+        
+        .competitor-strike { text-decoration: line-through; color: var(--text-muted); font-size: 0.85rem; margin-left: 0.5rem; }
+        .price-highlight { color: #10b981; font-weight: 500; font-family: var(--font-num); font-variant-numeric: tabular-nums lining-nums; letter-spacing: -0.04em; }
+
+        /* 🔥 UPDATED FAQ (Accordion Style - Theme Compatible) */
+        .faq-section { max-width: 800px; margin: 0 auto; padding: clamp(3rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem); width: 100%; }
+        .faq-section h2 { text-align: center; font-size: clamp(1.55rem, 2.4vw + 0.9rem, 2.5rem); font-weight: 600; letter-spacing: -0.03em; margin-bottom: clamp(1.5rem, 3vw, 2.5rem); color: var(--text-primary); line-height: 1.2; text-wrap: balance; }
+        
+        .faq-item { 
+            background: transparent; 
+            border: 1px solid var(--border); 
+            border-radius: 16px; 
+            margin-bottom: 1rem; 
+            overflow: hidden; 
+            transition: background-color 0.5s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.5s cubic-bezier(0.22, 1, 0.36, 1); 
+        }
+        .faq-item:hover { border-color: var(--text-muted); }
+        .faq-item.is-open { background: var(--bg-surface); border-color: var(--text-muted); }
+        
+        .faq-summary { 
+            padding: clamp(1rem, 2.5vw, 1.5rem); 
+            font-size: clamp(1rem, 0.4vw + 0.92rem, 1.15rem); 
+            font-weight: 500; 
+            color: var(--text-primary); 
+            cursor: pointer; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            gap: 1rem;
+            list-style: none;
+            line-height: 1.4;
+            text-align: left;
+        }
+        .faq-summary::-webkit-details-marker { display: none; }
+        
+        /* Dynamic + / − icon: vertical bar eases away; no spin */
+        .faq-icon { width: 24px; height: 24px; position: relative; flex-shrink: 0; }
+        .faq-icon::before, .faq-icon::after { 
+            content: ''; 
+            position: absolute; 
+            background: currentColor; 
+            color: inherit;
+            border-radius: 2px; 
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        .faq-icon { color: var(--text-secondary); }
+        .faq-icon::before { top: 50%; left: 0; width: 100%; height: 2px; transform: translateY(-50%); }
+        .faq-icon::after { top: 0; left: 50%; width: 2px; height: 100%; transform: translateX(-50%) scaleY(1); transform-origin: center center; will-change: transform, opacity; }
+        
+        .faq-item.is-open .faq-icon::after { transform: translateX(-50%) scaleY(0); opacity: 0; }
+        
+        .faq-panel {
+            height: 0;
+            overflow: hidden;
+            opacity: 0;
+        }
+        .faq-content { 
+            padding: 0 clamp(1rem, 2.5vw, 1.5rem) 1.4rem; 
+            color: var(--text-secondary); 
+            font-size: clamp(0.9rem, 0.2vw + 0.85rem, 0.95rem); 
+            line-height: 1.7;
+            text-wrap: pretty;
+        }
+        .faq-content a { color: var(--primary-hover); text-decoration: none; }
+        .faq-content a:hover { text-decoration: underline; }
+        .faq-content code { background: var(--bg-elevated); padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; font-size: 0.85rem; color: var(--accent); }
+
+        /* 🔥 MOBILE RESPONSIVENESS */
+        @media (max-width: 768px) { 
+            .nav-links { display: none; } 
+            .hero h1 { word-spacing: 0.02em; letter-spacing: -0.03em; }
+            .logo-item svg { width: 26px; height: 26px; } 
+            .pricing-grid { grid-template-columns: 1fr; gap: 1.5rem; } 
+            .plan-card { padding: 1.5rem; border-radius: 16px; }
+            .matrix-container { border-radius: 12px; } 
+            .token-table th, .token-table td { padding: 0.8rem 0.5rem; font-size: 0.85rem; }
+        }
+        @media (max-width: 480px) {
+            .hero h1 { font-size: clamp(1.7rem, 8.5vw, 2.15rem); line-height: 1.18; }
+            .plan-name { font-size: 1.2rem; }
+            .plan-desc { min-height: 0; }
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a href="/" class="brand">
+            <svg class="logo-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <defs><linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#6366f1" /><stop offset="100%" stop-color="#a78bfa" /></linearGradient></defs>
+                <path d="M50 5 L90 25 L90 75 L50 95 L10 75 L10 25 Z" fill="none" stroke="url(#logoGrad)" stroke-width="5" stroke-linejoin="round" />
+                <path d="M42 30 L42 70 M42 30 Q68 30 68 50 Q68 70 42 70" fill="none" stroke="#f5f5f5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span class="brand-name">LLMDuniya</span>
+        </a>
+        <nav class="nav-links">
+            <a href="/" class="active">Home</a>
+            <a href="/pricing">Pricing</a>
+            <a href="/buy">Buy</a>
+            <a href="/playground">Playground</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="logo-scroller">
+                <div class="logo-track">
+                    <!-- Set 1 -->
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#10a37f" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0806 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7663.7663 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>OpenAI</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#d97757" aria-hidden="true"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.541Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg>Claude</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24"><defs><linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4285f4" /><stop offset="50%" stop-color="#9b72cb" /><stop offset="100%" stop-color="#d96570" /></linearGradient></defs><path fill="url(#g1)" d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>Google</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#0668E1" aria-hidden="true"><path d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></svg>Meta</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#f5f5f5"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>xAI</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#4d6bfe" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg>DeepSeek</div>
+                    
+                    <!-- Set 2 (Loop) -->
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#10a37f" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0806 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7663.7663 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>OpenAI</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#d97757" aria-hidden="true"><path d="M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.541Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"/></svg>Claude</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24"><defs><linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#4285f4" /><stop offset="50%" stop-color="#9b72cb" /><stop offset="100%" stop-color="#d96570" /></linearGradient></defs><path fill="url(#g2)" d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z"/></svg>Google</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#0668E1" aria-hidden="true"><path d="M6.915 4.03c-1.968 0-3.683 1.28-4.871 3.113C.704 9.208 0 11.883 0 14.449c0 .706.07 1.369.21 1.973a6.624 6.624 0 0 0 .265.86 5.297 5.297 0 0 0 .371.761c.696 1.159 1.818 1.927 3.593 1.927 1.497 0 2.633-.671 3.965-2.444.76-1.012 1.144-1.626 2.663-4.32l.756-1.339.186-.325c.061.1.121.196.183.3l2.152 3.595c.724 1.21 1.665 2.556 2.47 3.314 1.046.987 1.992 1.22 3.06 1.22 1.075 0 1.876-.355 2.455-.843a3.743 3.743 0 0 0 .81-.973c.542-.939.861-2.127.861-3.745 0-2.72-.681-5.357-2.084-7.45-1.282-1.912-2.957-2.93-4.716-2.93-1.047 0-2.088.467-3.053 1.308-.652.57-1.257 1.29-1.82 2.05-.69-.875-1.335-1.547-1.958-2.056-1.182-.966-2.315-1.303-3.454-1.303zm10.16 2.053c1.147 0 2.188.758 2.992 1.999 1.132 1.748 1.647 4.195 1.647 6.4 0 1.548-.368 2.9-1.839 2.9-.58 0-1.027-.23-1.664-1.004-.496-.601-1.343-1.878-2.832-4.358l-.617-1.028a44.908 44.908 0 0 0-1.255-1.98c.07-.109.141-.224.211-.327 1.12-1.667 2.118-2.602 3.358-2.602zm-10.201.553c1.265 0 2.058.791 2.675 1.446.307.327.737.871 1.234 1.579l-1.02 1.566c-.757 1.163-1.882 3.017-2.837 4.338-1.191 1.649-1.81 1.817-2.486 1.817-.524 0-1.038-.237-1.383-.794-.263-.426-.464-1.13-.464-2.046 0-2.221.63-4.535 1.66-6.088.454-.687.964-1.226 1.533-1.533a2.264 2.264 0 0 1 1.088-.285z"/></svg>Meta</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#f5f5f5"><path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>xAI</div>
+                    <div class="logo-item"><svg viewBox="0 0 24 24" fill="#4d6bfe" aria-hidden="true"><path d="M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45"/></svg>DeepSeek</div>
+                </div>
+            </div>
+
+            <h1>Every model.<br>One key. <span class="highlight">Zero limits.</span></h1>
+            <p>LLMDuniya routes your requests across every AI provider and rotates keys the moment one runs dry. You send one request. We find the account that can answer it.</p>
+            <a href="/playground" class="btn-hero">Start Chatting Now</a>
+        </section>
+
+        <section class="pricing-section" id="pricing">
+            <div class="section-header">
+                <h2>Simple, transparent pricing</h2>
+                <p>Provider list × ₹96 × 1.30. About 13% under a typical 1.5× INR reseller. No monthly plan.</p>
+            </div>
+            <div class="pricing-grid">
+                <div class="plan-card">
+                    <div class="plan-name">Pay as you go</div>
+                    <div class="plan-desc">Ten models on one rupee wallet. A short DeepSeek Flash reply is about ₹0.11.</div>
+                    <ul class="features-list">
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> 30% markup, not 50%</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> UPI and cards, no USD billing</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Balance never expires</li>
+                    </ul>
+                    <a href="/pricing" class="btn-plan btn-primary-plan">See token rates</a>
+                </div>
+
+                <div class="plan-card institutional">
+                    <div class="popular-badge">WALLET</div>
+                    <div class="plan-name">Buy credit</div>
+                    <div class="plan-desc">Minimum ₹100. Colleges can load ₹50,000 into an institutional credit wallet.</div>
+                    <ul class="features-list">
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Linked from Buy in the playground</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Speech is a flat ₹1 per session</li>
+                        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg> Then chat in the playground</li>
+                    </ul>
+                    <a href="/buy" class="btn-plan btn-outline-plan">Buy wallet credit</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="token-matrix-section">
+            <div class="section-header">
+                <h2>What you actually pay</h2>
+                <p>INR per million tokens after ₹96 FX and the 30% markup. Full table on <a href="/pricing" style="color:#818cf8">Pricing</a>.</p>
+            </div>
+            <div class="matrix-container">
+                <table class="token-table">
+                    <thead>
+                        <tr>
+                            <th>Model</th>
+                            <th>Input / 1M</th>
+                            <th>Output / 1M</th>
+                            <th>1k in + 500 out</th>
+                            <th>vs 1.5× reseller</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#10a37f"></div>GPT-6.1 Sol</div></td>
+                            <td>₹249.60</td>
+                            <td>₹1,248</td>
+                            <td class="price-highlight">₹0.87</td>
+                            <td><span class="competitor-strike">₹288</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#d97757"></div>Claude Sonnet 5.5</div></td>
+                            <td>₹249.60</td>
+                            <td>₹1,248</td>
+                            <td class="price-highlight">₹0.87</td>
+                            <td><span class="competitor-strike">₹288</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#4d6bfe"></div>DeepSeek V4 Pro</div></td>
+                            <td>₹164.74</td>
+                            <td>₹494.21</td>
+                            <td class="price-highlight">₹0.41</td>
+                            <td><span class="competitor-strike">₹190</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#10a37f"></div>GPT-6 Luna</div></td>
+                            <td>₹12.48</td>
+                            <td>₹62.40</td>
+                            <td class="price-highlight">₹0.04</td>
+                            <td><span class="competitor-strike">₹14.40</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#4d6bfe"></div>DeepSeek Flash</div></td>
+                            <td>₹37.44</td>
+                            <td>₹149.76</td>
+                            <td class="price-highlight">₹0.11</td>
+                            <td><span class="badge-cheap">Lowest cost</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#f5f5f5"></div>Grok 4.7</div></td>
+                            <td>₹249.60</td>
+                            <td>₹748.80</td>
+                            <td class="price-highlight">₹0.62</td>
+                            <td><span class="competitor-strike">₹288</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                        <tr>
+                            <td><div class="model-badge"><div class="model-dot" style="background:#4285f4"></div>Gemini 3.8 Flash</div></td>
+                            <td>₹93.60</td>
+                            <td>₹468</td>
+                            <td class="price-highlight">₹0.33</td>
+                            <td><span class="competitor-strike">₹108</span> <span class="badge-cheap">Save 13%</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="faq-section">
+            <h2>Frequently Asked Questions</h2>
+            
+            <details class="faq-item">
+                <summary class="faq-summary">
+                    Trained for long-horizon, agentic workflows
+                    <span class="faq-icon"></span>
+                </summary>
+                <div class="faq-panel"><div class="faq-content">
+                    LLMDuniya isn't just a single chatbot—it's a unified orchestration layer. You can seamlessly switch between <strong>GPT, Claude, and DeepSeek</strong> mid-conversation. Our context-trimming engine ensures the AI remembers the broader goal even across long, complex workflows without hitting hard token limits.
+                </div></div>
+            </details>
+
+            <details class="faq-item">
+                <summary class="faq-summary">
+                    Competitive coding performance
+                    <span class="faq-icon"></span>
+                </summary>
+                <div class="faq-panel"><div class="faq-content">
+                    Bring your hardest algorithmic challenges. Select <strong>Claude Opus 5.5</strong> or <strong>GPT-6 Astra</strong> and send complex code blocks. Our streaming pipeline handles real-time syntax highlighting and Markdown rendering without freezing the UI, making it a powerful pair-programming tool.
+                </div></div>
+            </details>
+
+            <details class="faq-item">
+                <summary class="faq-summary">
+                    Native multimodal perception
+                    <span class="faq-icon"></span>
+                </summary>
+                <div class="faq-panel"><div class="faq-content">
+                    Upload images (PNG, JPEG, WEBP) directly into the chat. Our backend automatically translates the image format into the optimal structure for Claude or OpenAI (Note: <em>DeepSeek models do not support image inputs</em>). The AI can analyze UI screenshots, diagrams, and handwritten code.
+                </div></div>
+            </details>
+
+            <details class="faq-item">
+                <summary class="faq-summary">
+                    How does the RAG memory work across chats?
+                    <span class="faq-icon"></span>
+                </summary>
+                <div class="faq-panel"><div class="faq-content">
+                    If you tell the AI "My secret is 9876", our system extracts that fact and saves it to a secure vector database using <code>text-embedding-3-small</code>. When you open a <em>new</em> chat later, we retrieve that fact via cosine similarity and inject it into the system prompt, so the AI remembers you instantly.
+                </div></div>
+            </details>
+
+            <details class="faq-item">
+                <summary class="faq-summary">
+                    Can I integrate this into my own app?
+                    <span class="faq-icon"></span>
+                </summary>
+                <div class="faq-panel"><div class="faq-content">
+                    Yes. Go to the <a href="/api-keys">API Keys</a> page to generate a secure <code>llm_...</code> token. Developers get access to our streaming SSE endpoints. You can use this to power multi-tenant chatbots, but remember to create a unique <code>chatId</code> for each of your end-users so their conversations don't mix.
+                </div></div>
+            </details>
+        </section>
+    </main>
+    <script>
+        document.querySelectorAll('a[href="/playground"]').forEach(link => {
+            link.addEventListener('click', () => sessionStorage.setItem('llmduniya-resume-chat', '1'));
+        });
+        (function () {
+            var ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+            var ms = 520;
+            function panelOf(item) { return item.querySelector('.faq-panel'); }
+            function closeItem(item) {
+                var panel = panelOf(item);
+                if (!panel || !item.classList.contains('is-open')) return;
+                item.classList.remove('is-open');
+                panel.style.height = panel.scrollHeight + 'px';
+                panel.offsetHeight;
+                panel.style.transition = 'height ' + ms + 'ms ' + ease + ', opacity ' + (ms - 80) + 'ms ease';
+                panel.style.height = '0px';
+                panel.style.opacity = '0';
+                function done(ev) {
+                    if (ev.propertyName !== 'height') return;
+                    panel.removeEventListener('transitionend', done);
+                    item.removeAttribute('open');
+                }
+                panel.addEventListener('transitionend', done);
+            }
+            function openItem(item) {
+                var panel = panelOf(item);
+                if (!panel) return;
+                item.setAttribute('open', '');
+                item.classList.add('is-open');
+                panel.style.transition = 'none';
+                panel.style.height = 'auto';
+                var h = panel.scrollHeight;
+                panel.style.height = '0px';
+                panel.style.opacity = '0';
+                panel.offsetHeight;
+                panel.style.transition = 'height ' + ms + 'ms ' + ease + ', opacity ' + (ms - 40) + 'ms ease';
+                panel.style.height = h + 'px';
+                panel.style.opacity = '1';
+                function done(ev) {
+                    if (ev.propertyName !== 'height') return;
+                    panel.removeEventListener('transitionend', done);
+                    if (item.classList.contains('is-open')) panel.style.height = 'auto';
+                }
+                panel.addEventListener('transitionend', done);
+            }
+            document.querySelectorAll('.faq-item').forEach(function (item) {
+                var summary = item.querySelector('.faq-summary');
+                if (!summary) return;
+                summary.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var willOpen = !item.classList.contains('is-open');
+                    document.querySelectorAll('.faq-item.is-open').forEach(function (other) {
+                        if (other !== item) closeItem(other);
+                    });
+                    if (willOpen) openItem(item); else closeItem(item);
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

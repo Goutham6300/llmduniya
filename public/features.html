@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Features | LLMDuniya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Space Grotesk', sans-serif; 
+            background: #0a0a0a; 
+            color: #f5f5f5; 
+            min-height: 100vh;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 4rem 2rem;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        h1 { 
+            font-size: 3rem; 
+            margin-bottom: 1rem; 
+            letter-spacing: -0.03em;
+        }
+
+        .header p {
+            color: #a1a1aa;
+            font-size: 1.1rem;
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 1.5rem; 
+            max-width: 1000px; 
+            width: 100%; 
+            margin-bottom: 4rem; 
+        }
+
+        .card { 
+            background: #111; 
+            border: 1px solid #27272a; 
+            padding: 2.5rem 2rem; 
+            border-radius: 16px; 
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: #6366f1;
+        }
+
+        .card-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            background: rgba(99, 102, 241, 0.1);
+            color: #818cf8;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1.5rem;
+        }
+        .card-icon svg { width: 24px; height: 24px; }
+
+        .card h3 { 
+            font-size: 1.25rem;
+            color: #f5f5f5; 
+            margin-bottom: 0.75rem; 
+        }
+
+        .card p { 
+            color: #a1a1aa; 
+            line-height: 1.6; 
+            font-size: 0.95rem; 
+        }
+
+        .btn-back { 
+            color: white; 
+            background: #6366f1; 
+            padding: 0.85rem 2.5rem; 
+            border-radius: 10px; 
+            text-decoration: none; 
+            font-weight: 600; 
+            font-size: 1rem;
+            transition: background 0.2s, box-shadow 0.2s; 
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-back:hover { 
+            background: #818cf8; 
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.4);
+        }
+    </style>
+    <link rel="stylesheet" href="/theme.css">
+    <script src="/theme.js"></script>
+</head>
+<body>
+    <div class="header">
+        <h1>Powerful Features</h1>
+        <p>LLMDuniya is built for developers who need reliability, speed, and unified access to the world's best AI models.</p>
+    </div>
+
+    <div class="grid">
+        <!-- Feature 1 -->
+        <div class="card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <h3>Multi-provider Routing</h3>
+            <p>Pool keys from OpenAI, Anthropic, Google, and Groq behind a single unified interface. No more managing multiple SDKs or API structures.</p>
+        </div>
+
+        <!-- Feature 2 -->
+        <div class="card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            </div>
+            <h3>Automatic Quota Rotation</h3>
+            <p>Hit a rate limit? The router cools that key down, switches to the next account in your pool, and resends your prompt instantly without dropping the request.</p>
+        </div>
+
+        <!-- Feature 3 -->
+        <div class="card">
+            <div class="card-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3>Secure Key Management</h3>
+            <p>Your API keys are encrypted at rest and scoped per user. You can revoke access to any account from the dashboard at any time.</p>
+        </div>
+    </div>
+
+    <a href="/dashboard" class="btn-back">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+        Back to Playground
+    </a>
+</body>
+</html>
