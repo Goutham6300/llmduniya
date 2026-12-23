@@ -1,0 +1,9 @@
+{
+  "name": "llm-db-monitor-agent",
+  "private": true,
+  "type": "module",
+  "description": "Read-only database monitoring agent (DeepSeek) with human-approved proposals.",
+  "scripts": {
+    "start": "node agent.js"
+  }
+}
